@@ -44,8 +44,8 @@ button{font-family:inherit}
 #mm{width:100px;height:100px;top:auto;bottom:150px;right:10px}#spd{font-size:40px}#nw{width:150px}#pos{font-size:34px}#mute{top:auto;bottom:110px;left:auto;right:12px;transform:none}}
 </style>
 <div id="fx"></div>
-<button id="mute">Som: ligado</button><button id="camb">Câmera: Perto</button><button id="pzb" aria-label="Pausar">II</button>
-<div id="pzp"><div class="pzbox"><div class="pzt">PAUSA</div><button class="go" id="pzGo">CONTINUAR</button><button class="go alt" id="pzQuit">SAIR DA CORRIDA</button></div></div>
+<button id="mute">Som: ligado</button><button id="camb">Câmera: Perto</button><button id="pzb" aria-label="Pausar ou sair da corrida">II Pausa</button>
+<div id="pzp"><div class="pzbox"><div class="pzt" id="pzT">PAUSA</div><button class="go" id="pzGo">CONTINUAR</button><button class="go alt" id="pzQuit">SAIR DA CORRIDA</button><div class="pzh" id="pzH"></div></div></div>
 <div id="hud">
   <div class="pn" id="tl"><div id="pos" class="big">6<small>/6</small></div><div id="lap">Volta 1/3</div><div id="time">0:00.00</div><div id="best"></div></div>
   <canvas id="mm" width="280" height="280"></canvas>
@@ -84,6 +84,7 @@ body.touchui #camb{left:calc(50% + 4px)!important;right:auto!important}
 body.touchui #pos{font-size:32px}
 #pzb{position:fixed;z-index:9;display:none;top:calc(8px + env(safe-area-inset-top,0px));left:calc(50% - 122px);transform:translateX(-100%);background:rgba(14,8,40,.6);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:20px;padding:6px 14px;font-weight:700;font-size:13px;min-height:34px;min-width:44px;pointer-events:auto}
 #pzp{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(10,6,30,.55)}
+.pzh{color:#fff;opacity:.75;font-size:14px}
 .pzbox{display:flex;flex-direction:column;gap:12px;align-items:center}.pzt{font:italic 44px 'Russo One',sans-serif;color:#fff;text-shadow:0 0 18px #18d8ff}
 #mApk{text-decoration:none;display:none}
 </style>
@@ -1128,7 +1129,7 @@ function setup(){
  finishOrder=[];raceT=0;lapStart=0;bestLap=Infinity;curLap=-1;shake=0;lastBeep=-1;clearSkid();applyQuality();
  state='countdown';cd=3.6;
  const rec=+LS.get(bestKey(trackSel));$('best').textContent=mode==='online'?'contra '+NET.oppName:rec?'Recorde '+fmt(rec):'';$('again').style.display='';$('again').textContent='CORRER DE NOVO';
- OVS.forEach(o=>$(o).classList.add('hid'));$('hud').style.display='block';$('camb').style.display='block';paused=false;$('pzp').style.display='none';$('pzb').style.display=(isTouch&&mode!=='online')?'block':'none';
+ OVS.forEach(o=>$(o).classList.add('hid'));$('hud').style.display='block';$('camb').style.display='block';paused=false;$('pzp').style.display='none';$('pzb').style.display='block';$('pzb').textContent=mode==='online'?'Sair':'II Pausa';
  if(isTouch)$('touch').style.display='block';document.body.classList.add('racing');if(tiltOn)tiltCalibrate();
  camera.position.set(P.pos.x-Math.sin(P.heading)*30,P.y+14,P.pos.z-Math.cos(P.heading)*30);setTimeout(()=>updateProbe(true),50);
 }
@@ -1155,8 +1156,9 @@ const EVENTS=[
 const PRIZE_MULT=[1,0.65,0.45,0.25,0.15,0.1],BONUS={td:150,br:80,nm:40,air:30};
 const UPN=[['eng','Velocidade'],['acc','Aceleração'],['hand','Controle'],['nit','Nitro']],UPCOST=[600,1000,1600,2400,3400];
 let mode='quick',laps=3,aiFactor=1,curEvent=-1,RS={td:0,br:0,nm:0,air:0};
-function newCareer(){return{money:500,owned:[0],sel:0,up:{},done:{}};}
+function newCareer(){return{money:500,owned:[0,5],sel:0,up:{},done:{}};}
 let CR;try{CR=JSON.parse(LS.get('nr_career'))||newCareer();}catch(e){CR=newCareer();}
+if(!CR.owned.includes(5)){CR.owned.push(5);LS.set('nr_career',JSON.stringify(CR));}
 const saveCR=()=>LS.set('nr_career',JSON.stringify(CR));
 const money=v=>'R$ '+Math.round(v).toLocaleString('pt-BR');
 const upOf=i=>CR.up[i]||(CR.up[i]={eng:0,acc:0,hand:0,nit:0});
@@ -1185,7 +1187,7 @@ function renderGarage(){
  let h=`<h2 style="font-size:20px">${c.name}</h2>`+bar('Velocidade',st.top-70,32,Math.round(st.top*3.6)+' km/h')+bar('Aceleração',st.acc-20,26,st.acc.toFixed(0))+bar('Controle',st.hand-0.8,0.6,st.hand.toFixed(2))+bar('Nitro',st.nitMul-1,0.5,'+'+Math.round((st.nitMul-1)*100)+'%');
  if(own){h+='<h2 style="margin-top:14px">Melhorias</h2>'+UPN.map(([k,lbl])=>{const lv=u[k],cost=lv<5?upCost(gSel,lv):0;
    return `<div class="up"><span>${lbl}</span><div class="pips">${[0,1,2,3,4].map(j=>`<i class="${j<lv?'on':''}"></i>`).join('')}</div><button class="ub" data-u="${k}" ${lv>=5||CR.money<cost?'disabled':''}>${lv>=5?'Máximo':'Melhorar '+money(cost)}</button></div>`;}).join('');
-  if(CR.sel!==gSel)h+=`<button class="go" id="gUse" style="margin-top:10px">USAR ESTE CARRO</button>`;}
+  if(CR.sel!==gSel)h+=`<button class="go" id="gUse" style="margin-top:10px">${c.moto?'USAR ESTA MOTO':'USAR ESTE CARRO'}</button>`;}
  else h+=`<button class="go" id="gBuy" style="margin-top:14px" ${CR.money<c.price?'disabled':''}>COMPRAR ${money(c.price)}</button>${CR.money<c.price?'<p class="help">Ganhe mais corridas para juntar dinheiro.</p>':''}`;
  $('gDetail').innerHTML=h;
  document.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const k=b.dataset.u,lv=u[k],cost=upCost(gSel,lv);if(lv<5&&CR.money>=cost){CR.money-=cost;u[k]++;saveCR();S.chime();renderGarage();}});
@@ -1195,7 +1197,7 @@ function quitRace(){$('pzb').style.display='none';$('pzp').style.display='none';
 
 
 const kmap={ArrowLeft:'L',KeyA:'L',ArrowRight:'R',KeyD:'R',ArrowDown:'B',KeyS:'B',Space:'N',KeyN:'N',ShiftLeft:'X',ShiftRight:'X',KeyZ:'X'};
-addEventListener('keydown',e=>{if(kmap[e.code]){keys[kmap[e.code]]=true;e.preventDefault();}if(e.code==='KeyM')setMute(!muted);if(e.code==='KeyC'&&P&&state!=='menu')setCam((camMode+1)%CAMS.length);if((e.code==='KeyP'||e.code==='Escape')&&P&&(state==='race'||state==='countdown')&&mode!=='online')setPaused(!paused);if(e.code==='KeyQ'&&paused)quitRace();if(e.code==='Enter'&&state==='menu')setup();});
+addEventListener('keydown',e=>{if(kmap[e.code]){keys[kmap[e.code]]=true;e.preventDefault();}if(e.code==='KeyM')setMute(!muted);if(e.code==='KeyC'&&P&&state!=='menu')setCam((camMode+1)%CAMS.length);if((e.code==='KeyP'||e.code==='Escape')&&P&&(state==='race'||state==='countdown'))setPaused($('pzp').style.display!=='flex');if(e.code==='KeyQ'&&$('pzp').style.display==='flex')quitRace();if(e.code==='Enter'&&state==='menu')setup();});
 addEventListener('keyup',e=>{if(kmap[e.code])keys[kmap[e.code]]=false;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
 [['bN','N'],['bB','B'],['bX','X']].forEach(([id,k])=>{const b=$(id);
@@ -1520,13 +1522,17 @@ if(/^#sala-[A-Z0-9]{5}$/i.test(location.hash)){const code=location.hash.slice(6)
  const w=setInterval(()=>{if(!$('mOnline').disabled){clearInterval(w);go();}},300);}
 
 // ================= PAUSA / APP =================
-function setPaused(v){if(!P||!(state==='race'||state==='countdown')||mode==='online')return;paused=v;msg(paused&&!isTouch?'PAUSA · P continua · Q sai':'','#fff',paused?1e9:0.01);$('pzp').style.display=paused&&isTouch?'flex':'none';}
+function setPaused(v){if(!P||!(state==='race'||state==='countdown'))return;
+ const on=mode==='online';if(!on)paused=v;
+ $('pzT').textContent=on?'SAIR DA CORRIDA?':'PAUSA';$('pzGo').textContent=on?'VOLTAR À CORRIDA':'CONTINUAR';
+ $('pzH').textContent=isTouch?'':on?'Esc volta para a corrida':'P ou Esc continua · Q sai';
+ msg('','#fff',0.01);$('pzp').style.display=v?'flex':'none';}
 $('pzb').onclick=e=>{setPaused(true);e.currentTarget.blur();};$('pzGo').onclick=()=>setPaused(false);$('pzQuit').onclick=()=>quitRace();
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!paused)setPaused(true);try{A.c&&A.c.suspend();}catch(e){}}else{try{A.c&&!muted&&A.c.resume();}catch(e){}}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!paused&&mode!=='online')setPaused(true);try{A.c&&A.c.suspend();}catch(e){}}else{try{A.c&&!muted&&A.c.resume();}catch(e){}}});
 if(/Android/i.test(navigator.userAgent)&&!IN_APP)$('mApk').style.display='inline-block';
 const CapApp=IN_APP&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
 if(CapApp)CapApp.addListener('backButton',()=>{
- if(state==='race'||state==='countdown'){if(mode==='online')quitRace();else setPaused(!paused);return;}
+ if(state==='race'||state==='countdown'){setPaused($('pzp').style.display!=='flex');return;}
  const open=OVS.find(o=>!$(o).classList.contains('hid'));
  if(open==='res')$('rNext').click();else if(open&&open!=='menu')show('menu');else CapApp.exitApp();});
 // ================= AJUSTES =================
