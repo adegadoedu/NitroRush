@@ -4,6 +4,8 @@ Jogo de corrida arcade 3D que roda direto no navegador, inspirado em Asphalt 8.
 
 **Jogar:** https://adegadoedu.github.io/NitroRush/
 
+**App Android:** [baixar nitrorush.apk](https://github.com/adegadoedu/nitrorush/releases/latest/download/nitrorush.apk)
+
 ## O que tem
 
 - Modo carreira com 12 eventos, dinheiro, garagem com 5 carros e 4 tipos de melhoria
@@ -33,3 +35,8 @@ O carro acelera sozinho. O progresso da carreira fica salvo no navegador de cada
 - Rochas, penhascos, árvores e samambaias: [Poly Haven](https://polyhaven.com) (CC0), via repositório de assets do Babylon.js.
 - Iluminação HDRI: Poly Haven via pmndrs/assets (CC0).
 - Motor 3D: [three.js](https://threejs.org) (MIT), carregado do jsDelivr.
+
+
+## App Android (APK)
+
+O APK é gerado sozinho pelo GitHub Actions (`.github/workflows/gerar-apk.yml`) sempre que o `index.html` ou os `assets` mudam, e fica em **Releases**. O three.js e o PeerJS vão dentro do app. Para o celular aceitar atualizações por cima da versão instalada, os segredos `ANDROID_KEYSTORE` e `ANDROID_KEY_PASS` precisam estar cadastrados em Settings > Secrets and variables > Actions.
