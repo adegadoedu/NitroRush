@@ -117,6 +117,23 @@ kbd{background:rgba(255,255,255,.15);border-radius:5px;padding:1px 7px;font:700 
 #res td{padding:6px 12px;text-align:left;border-bottom:1px solid rgba(255,255,255,.12)}
 #res tr.me td{color:var(--cy);font-weight:700}
 .rec{color:#ffd23d;font-weight:700}
+.set{text-align:left;background:rgba(255,255,255,.07);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:6px}
+.set label{font-weight:700;font-size:16px;margin-top:8px}.set label b{color:#ffd23d;margin-left:6px}
+.set input[type=range]{width:100%;accent-color:#18d8ff;height:32px}
+.set input:not([type]),.set input[type=password]{font:16px Barlow;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);color:#fff;min-height:44px}
+.set .chk{display:flex;align-items:center;gap:10px}.set .chk input{width:22px;height:22px;accent-color:#18d8ff}
+.hint{font-size:13px;opacity:.75;margin:0}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:6px 0 10px}
+.tabs button{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:20px;padding:8px 14px;font:700 14px Barlow;cursor:pointer;min-height:40px}
+.tabs button.sel{background:#18d8ff;color:#140c2e}
+table.rk{margin:0 auto;border-collapse:collapse;min-width:min(520px,100%);font-size:16px}
+table.rk td{padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.12);text-align:left}
+table.rk td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+table.rk tr.me td{color:#18d8ff;font-weight:700}
+table.rk small{opacity:.65;margin-left:6px}
+.link{background:none;border:0;padding:0;font:inherit;color:#ffd23d;text-decoration:underline;cursor:pointer}
+
 .frm{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:center;margin:8px 0 14px}
 .frm label{font-weight:700}
 .frm input{font:16px Barlow;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.35);color:#fff;min-height:44px;width:200px;text-transform:none}
@@ -158,7 +175,7 @@ h1.sm{font-size:clamp(32px,7vw,54px);margin-bottom:12px}
     <button class="mode" id="mOnline" disabled><b class="big">DESAFIAR AMIGO</b><em>Corrida ao vivo contra um amigo pela internet</em></button>
   </div>
   <p class="sub" id="loadmsg">Carregando carros…</p>
-  <button id="qual" class="pill">Gráficos: Alto</button> <button id="asst" class="pill">Assistência de curva: Ligada</button> <button id="hand" class="pill">Direção: Asphalt</button>
+  <button id="mAjustes" class="pill">Ajustes</button> <button id="mRank" class="pill">Ranking</button>
   <div class="help" id="help">O carro acelera sozinho.<br>
     <kbd>←</kbd> <kbd>→</kbd> virar · <kbd>↓</kbd> frear (pode frear e virar junto) · <kbd>Shift</kbd> + virar = <b>drift</b> · <kbd>Espaço</kbd> nitro · <kbd>P</kbd> pausa · <kbd>C</kbd> câmera · <kbd>M</kbd> som<br>
     O carro se alinha sozinho com a pista quando você solta a direção. A assistência de curva tira a velocidade sozinha antes das curvas fechadas (desligue no menu para correr sem ajuda). Batidas fortes no muro ou em carros destruídos arrebentam o seu carro.<br>No ar, segure <kbd>←</kbd> ou <kbd>→</kbd> para um <b>barrel roll</b> (ele se completa sozinho).<br>
@@ -204,6 +221,40 @@ h1.sm{font-size:clamp(32px,7vw,54px);margin-bottom:12px}
     <button class="go" id="oStart" disabled>LARGAR</button>
   </div>
   <p class="sub" id="oStatus" role="status"></p>
+</div></div>
+<div class="ov hid" id="ajustes"><div class="box">
+  <div class="top"><button class="back pill" data-to="menu">‹ Voltar</button><span></span></div>
+  <h1 class="big sm">AJUSTES</h1>
+  <div class="set">
+    <label for="sSteer">Força da direção <b id="vSteer"></b></label>
+    <input type="range" id="sSteer" min="0.6" max="1.5" step="0.05">
+    <p class="hint">Mais para a esquerda: o carro vira mais devagar e fica mais estável. Mais para a direita: vira mais forte.</p>
+    <label for="sWheel">Volante do celular <b id="vWheel"></b></label>
+    <input type="range" id="sWheel" min="30" max="90" step="5">
+    <p class="hint">Quanto o dedo precisa arrastar para virar tudo. Menor deixa o volante mais sensível.</p>
+    <label class="chk"><input type="checkbox" id="cTilt"> Inclinar o celular para virar</label>
+    <p class="hint" id="tiltMsg">O volante na tela continua funcionando junto. A posição em que você segura o celular na largada vira o "reto".</p>
+    <div class="pills"><button id="qual" class="pill">Gráficos: Alto</button> <button id="asst" class="pill">Assistência de curva: Ligada</button> <button id="hand" class="pill">Direção: Asphalt</button></div>
+  </div>
+</div></div>
+<div class="ov hid" id="rank"><div class="box">
+  <div class="top"><button class="back pill" data-to="menu">‹ Voltar</button><span></span></div>
+  <h1 class="big sm">RANKING</h1>
+  <p class="sub" id="rkConta"></p>
+  <div class="tabs" id="rkTabs"></div>
+  <p class="sub" id="rkInfo"></p>
+  <table class="rk" id="rkList"></table>
+</div></div>
+<div class="ov hid" id="login"><div class="box" style="max-width:420px">
+  <h1 class="big sm">ENTRAR</h1>
+  <p class="sub">Use o mesmo apelido e senha do jogo da Adega.</p>
+  <div class="set">
+    <label for="lgNome">Apelido</label><input id="lgNome" autocomplete="username" maxlength="20">
+    <label for="lgSenha">Senha</label><input id="lgSenha" type="password" autocomplete="current-password">
+    <p class="hint" id="lgErro" style="color:#ff8a8a"></p>
+    <button class="go" id="lgOk">ENTRAR</button>
+    <p class="help"><a href="#" id="lgVoltar" style="color:#fff">Voltar</a></p>
+  </div>
 </div></div>
 <div class="ov hid" id="res"><div class="box">
   <h1 class="big" id="rt">1º LUGAR!</h1>
@@ -923,11 +974,11 @@ function setup(){
  state='countdown';cd=3.6;
  const rec=+LS.get(bestKey(trackSel));$('best').textContent=mode==='online'?'contra '+NET.oppName:rec?'Recorde '+fmt(rec):'';$('again').style.display='';$('again').textContent='CORRER DE NOVO';
  OVS.forEach(o=>$(o).classList.add('hid'));$('hud').style.display='block';$('camb').style.display='block';paused=false;
- if(isTouch)$('touch').style.display='block';document.body.classList.add('racing');
+ if(isTouch)$('touch').style.display='block';document.body.classList.add('racing');if(tiltOn)tiltCalibrate();
  camera.position.set(P.pos.x-Math.sin(P.heading)*30,P.y+14,P.pos.z-Math.cos(P.heading)*30);setTimeout(()=>updateProbe(true),50);
 }
 // ================= NAVIGATION & CAREER =================
-const OVS=['menu','quick','career','garage','online','res'];
+const OVS=['menu','quick','career','garage','online','ajustes','rank','login','res'];
 function show(id){$('camb').style.display='none';OVS.forEach(o=>$(o).classList.toggle('hid',o!==id));if(id==='quick')renderMenu();if(id==='career')renderCareer();if(id==='garage')renderGarage();}
 document.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>show(b.dataset.to));
 $('mQuick').onclick=()=>{mode='quick';show('quick');};
@@ -998,13 +1049,13 @@ addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
  b.addEventListener('pointerdown',dn);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);});
 // volante flutuante (estilo Motoca): toque em qualquer ponto da metade esquerda e arraste para os lados
 let touchSteer=null;
-{const stick=$('stick'),sBase=$('stickBase'),sKnob=$('stickKnob');let sid=null,sx0=0,sy0=0;const R=50,DZ=4;
+{const stick=$('stick'),sBase=$('stickBase'),sKnob=$('stickKnob');let sid=null,sx0=0,sy0=0;let R=50;const DZ=4;
  const reset=()=>{sid=null;touchSteer=null;sBase.classList.remove('free','goL','goR');sBase.style.left='';sBase.style.top='';sKnob.style.transform='';};
  const move=e=>{if(e.pointerId!==sid)return;let dx=e.clientX-sx0;if(dx>R){sx0=e.clientX-R;dx=R;}else if(dx<-R){sx0=e.clientX+R;dx=-R;}
   const dy=Math.max(-14,Math.min(14,(e.clientY-sy0)*0.3));sKnob.style.transform=`translate(${dx}px,${dy}px) rotate(${dx*1.6}deg)`;
   const v=Math.abs(dx)<DZ?0:Math.sign(dx)*((Math.abs(dx)-DZ)/(R-DZ));touchSteer=v;
   sBase.classList.toggle('goL',v<0);sBase.classList.toggle('goR',v>0);e.preventDefault();};
- stick.addEventListener('pointerdown',e=>{initAudio();if(sid!==null)return;sid=e.pointerId;try{stick.setPointerCapture(e.pointerId);}catch(_){}
+ stick.addEventListener('pointerdown',e=>{initAudio();R=wheelR;if(sid!==null)return;sid=e.pointerId;try{stick.setPointerCapture(e.pointerId);}catch(_){}
   const r=stick.getBoundingClientRect(),x=Math.max(70,e.clientX-r.left),y=Math.min(r.height-70,Math.max(70,e.clientY-r.top));sx0=e.clientX;sy0=e.clientY;
   sBase.style.left=x+'px';sBase.style.top=y+'px';sBase.classList.add('free');touchSteer=0;move(e);});
  stick.addEventListener('pointermove',move);
@@ -1030,7 +1081,7 @@ function drawMM(){mmc.clearRect(0,0,280,280);mmc.lineWidth=12;mmc.strokeStyle='r
 
 function updatePlayer(dt){
  const C=P.C,racing=state==='race'&&!P.finished&&!(P.crash>0);
- const analog=touchSteer!==null;let st=racing?(analog?touchSteer:((keys.R?1:0)-(keys.L?1:0))):0;
+ const kb=(keys.R?1:0)-(keys.L?1:0),analog=touchSteer!==null||(tiltOn&&tiltSteer!==null&&kb===0);let st=racing?(touchSteer!==null?touchSteer:kb!==0?kb:(tiltOn&&tiltSteer!==null?tiltSteer:0)):0;
  if(P.finished){const t=tan[P.idx];const lat=(P.pos.x-pts[P.idx].x)*rgt[P.idx].x+(P.pos.z-pts[P.idx].z)*rgt[P.idx].z;const want=wrap(Math.atan2(t.x,t.z)+lat*0.03-P.heading);st=cl(-want*3,-1,1);}
   P.steer+=(st-P.steer)*Math.min(1,dt*(analog?30:handling==='real'?(st===0?10:(Math.sign(st)!==Math.sign(P.steer)?12:6.5)):(st===0?22:(Math.sign(st)!==Math.sign(P.steer)?34:26))));
  const brake=racing&&keys.B,driftKey=racing&&keys.X;
@@ -1055,7 +1106,7 @@ function updatePlayer(dt){
    if(P.drift)P.nitro=Math.min(1,P.nitro+dt*0.2);
    const mu=1.45+0.1*C.hand+Math.min(0.6,vx*0.0075);
    const Fzf=Math.max(0,m*g9*b/L-m*axd*hcg/L),Fzr=Math.max(0,m*g9*a/L+m*axd*hcg/L);
-   const dmax=0.55/(1+vx/22)+0.035,delta=-P.steer*dmax,vxs=Math.max(vx,2.5);
+   const dmax=(0.55/(1+vx/22)+0.035)*steerMul,delta=-P.steer*dmax,vxs=Math.max(vx,2.5);
    const af=Math.atan2(vy+a*r,vxs)-delta,ar=Math.atan2(vy-b*r,vxs);
    const used=Math.min(0.9,Math.abs(axd)/(mu*g9));const latF=Math.sqrt(1-used*used);
    const Fyf=-mu*Fzf*Math.tanh(af*8)*(axd<0?latF:1),Fyr=-mu*(P.drift?0.5:1)*Fzr*Math.tanh(ar*8)*(axd>0?latF:1);
@@ -1077,7 +1128,7 @@ function updatePlayer(dt){
    else{P.speed+=C.acc*Math.max(0,1-P.speed/top)*dt*(nitroOn?2.4:1);if(P.speed>top)P.speed-=(P.speed-top)*0.9*dt;}
    if(P.drift){P.speed-=3*dt;P.nitro=Math.min(1,P.nitro+dt*0.2);}
    P.speed=Math.max(0,P.speed);
-   const yaw=P.steer*C.hand*(3.0-0.6*Math.min(1,P.speed/90))*Math.min(1,P.speed/6)*(P.drift?1.4:1)*(brake&&!P.drift?1.1:1);
+   const yaw=P.steer*C.hand*steerMul*(3.0-0.6*Math.min(1,P.speed/90))*Math.min(1,P.speed/6)*(P.drift?1.4:1)*(brake&&!P.drift?1.1:1);
    P.heading-=yaw*dt;
    if(!P.drift&&P.speed>8)P.heading+=wrap(aim-P.heading)*Math.min(1,(st===0?2.6:(edge>0.6&&Math.sign(P.steer)===-Math.sign(plat)*-1?0.5:0))*dt);
    const grip=P.drift?3:34;let diff=wrap(P.heading-P.va);const slip=P.drift?0.6:0.16;
@@ -1199,7 +1250,8 @@ function showResults(){
  state='results';
  if(mode==='online'){renderOnlineResults();show('res');$('hud').style.display='none';$('touch').style.display='none';document.body.classList.remove('racing');if(window.__resetStick)window.__resetStick();for(const k in keys)keys[k]=false;$('fx').style.opacity=0;return;}
  const all=[...finishOrder,...[P,...AIs].filter(o=>!finishOrder.includes(o)).sort((a,b)=>(b===P?b.prog:b.s)-(a===P?a.prog:a.s))];
- const pp=all.indexOf(P)+1,prev=+LS.get(bestKey(trackSel)),rec=laps===3&&(!prev||P.fin<prev);if(rec)LS.set(bestKey(trackSel),P.fin.toFixed(2));
+ const pp=all.indexOf(P)+1,prev=+LS.get(bestKey(trackSel)),rec=laps===3&&(!prev||P.fin<prev);if(rec){LS.set(bestKey(trackSel),P.fin.toFixed(2));LS.set('nr_bestcar_'+trackSel,P.C.name);}
+ const sentTo=laps===3&&contaAdega()?enviarRecorde(trackSel,P.fin,P.C.name):null;if(sentTo)sentTo.then(ok=>{if(ok&&$('rs'))$('rs').insertAdjacentHTML('beforeend',' · <span class="rec">tempo enviado ao ranking</span>');});
  $('rt').textContent=pp===1?'VITÓRIA!':ord(pp)+' LUGAR';
  $('rs').innerHTML=`${mode==='career'?EVENTS[curEvent].n+' · ':''}${T.name} · ${P.C.name} · tempo ${fmt(P.fin)} · melhor volta ${fmt(bestLap)}${rec?' · <span class="rec">NOVO RECORDE!</span>':''}`;
  $('rtab').innerHTML=all.map((o,i)=>`<tr class="${o===P?'me':''}"><td>${ord(i+1)}</td><td>${o===P?'Você':o.name}</td><td>${o.fin?fmt(o.fin):'—'}</td></tr>`).join('');
@@ -1307,6 +1359,65 @@ function renderOnlineResults(){const me=P.fin,op=NET.oppFin,won=!op||me<op;
 const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 if(/^#sala-[A-Z0-9]{5}$/i.test(location.hash)){const code=location.hash.slice(6).toUpperCase();const go=()=>{mode='online';resetLobby();renderOnline();show('online');$('oCode').value=code;netStatus('Você recebeu um convite para a sala '+code+'. Escolha seu apelido e carro e clique em Entrar na sala.');};
  const w=setInterval(()=>{if(!$('mOnline').disabled){clearInterval(w);go();}},300);}
+
+// ================= AJUSTES =================
+let steerMul=+(LS.get('nr_steer')||1)||1,wheelR=+(LS.get('nr_wheel')||50)||50,tiltOn=LS.get('nr_tilt')==='1',tiltSteer=null,tiltBase=null;
+function setLabels(){$('vSteer').textContent=Math.round(steerMul*100)+'%';$('vWheel').textContent=wheelR+' px';$('sSteer').value=steerMul;$('sWheel').value=wheelR;$('cTilt').checked=tiltOn;}
+setLabels();
+$('sSteer').oninput=e=>{steerMul=+e.target.value;LS.set('nr_steer',steerMul);setLabels();};
+$('sWheel').oninput=e=>{wheelR=+e.target.value;LS.set('nr_wheel',wheelR);setLabels();};
+function onTilt(e){if(!tiltOn||e.beta==null)return;const ang=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
+ let raw=ang===90?e.beta:ang===-90||ang===270?-e.beta:e.gamma;if(tiltBase===null)tiltBase=0;const d=raw-tiltBase,dz=2.5,span=22;
+ tiltSteer=Math.abs(d)<dz?0:cl((d-Math.sign(d)*dz)/span,-1,1);}
+function tiltCalibrate(){tiltBase=null;tiltSteer=0;const once=e=>{const ang=(screen.orientation&&screen.orientation.angle)||window.orientation||0;tiltBase=ang===90?e.beta:ang===-90||ang===270?-e.beta:e.gamma;window.removeEventListener('deviceorientation',once);};window.addEventListener('deviceorientation',once);}
+async function enableTilt(on){
+ if(on&&typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){try{const r=await DeviceOrientationEvent.requestPermission();if(r!=='granted'){$('tiltMsg').textContent='O celular não deu permissão para usar o sensor de inclinação.';on=false;}}catch(e){on=false;}}
+ if(on&&typeof DeviceOrientationEvent==='undefined'){$('tiltMsg').textContent='Este aparelho não tem sensor de inclinação disponível.';on=false;}
+ tiltOn=on;LS.set('nr_tilt',on?'1':'0');$('cTilt').checked=on;window.removeEventListener('deviceorientation',onTilt);if(on){window.addEventListener('deviceorientation',onTilt);tiltCalibrate();}else tiltSteer=null;}
+$('cTilt').onchange=e=>enableTilt(e.target.checked);
+if(tiltOn)window.addEventListener('deviceorientation',onTilt);
+$('mAjustes').onclick=()=>{setLabels();show('ajustes');};
+
+// ================= RANKING (Supabase da Adega) =================
+const SUPABASE_URL='https://pigxqmdmhnagghdzwvmu.supabase.co',SUPABASE_CHAVE='sb_publishable_kUvkWcIttr3dcKMyab3dOA_2jW0taoi';
+async function rpc(nome,corpo){const r=await fetch(SUPABASE_URL+'/rest/v1/rpc/'+nome,{method:'POST',headers:{'Content-Type':'application/json','apikey':SUPABASE_CHAVE},body:JSON.stringify(corpo)});
+ const txt=await r.text();let d=null;try{d=txt?JSON.parse(txt):null;}catch(e){}if(!r.ok)throw new Error((d&&d.message)||('erro '+r.status));return d;}
+function contaSite(){try{const S=JSON.parse(localStorage.getItem('adegaEdu.tycoon.v1')||'null'),p=S&&S.perfil;if(p&&p.id&&p.token&&p.apelido)return{id:p.id,token:p.token,apelido:p.apelido};}catch(e){}return null;}
+function contaJogo(){try{for(const k of ['nitro-conta','motoca-conta']){const c=JSON.parse(localStorage.getItem(k)||'null');if(c&&c.id&&c.token&&c.apelido)return c;}}catch(e){}return null;}
+const contaAdega=()=>contaSite()||contaJogo();
+const MSG_LOGIN={invalido:'Apelido ou senha incorretos.',bloqueado:'Muitas tentativas erradas. Espere 15 minutos e tente de novo.',sem_senha:'Esse apelido ainda não tem senha. Abra o jogo da Adega no aparelho onde ele foi criado e crie uma senha por lá.'};
+let afterLogin=null;
+function abrirLogin(then){afterLogin=then||null;$('lgErro').textContent='';$('lgSenha').value='';show('login');setTimeout(()=>$('lgNome').focus(),60);}
+async function fazerLogin(){const btn=$('lgOk'),err=$('lgErro'),nome=$('lgNome').value.trim(),senha=$('lgSenha').value;if(btn.disabled)return;
+ if(nome.length<2||!senha){err.textContent='Digite o apelido e a senha.';return;}
+ btn.disabled=true;btn.textContent='ENTRANDO…';err.textContent='';
+ try{const r=await rpc('entrar',{p_apelido:nome,p_senha:senha});const l=Array.isArray(r)?r[0]:r;
+  if(!l||l.status!=='ok'){err.textContent=MSG_LOGIN[l&&l.status]||MSG_LOGIN.invalido;return;}
+  LS.set('nitro-conta',JSON.stringify({id:l.jogador_id,token:l.chave,apelido:l.apelido}));recSync=false;sincronizarRecordes();S.chime();show(afterLogin||'rank');}
+ catch(e){err.textContent='Sem conexão com o ranking. Ele funciona na versão do GitHub (adegadoedu.github.io/NitroRush).';}
+ finally{btn.disabled=false;btn.textContent='ENTRAR';$('lgSenha').value='';}}
+$('lgOk').onclick=fazerLogin;$('lgSenha').onkeydown=e=>{if(e.key==='Enter')fazerLogin();};$('lgNome').onkeydown=e=>{if(e.key==='Enter')$('lgSenha').focus();};
+$('lgVoltar').onclick=e=>{e.preventDefault();show(afterLogin||'rank');};
+function sairConta(){try{localStorage.removeItem('nitro-conta');}catch(e){}renderRank();}
+function enviarRecorde(pista,tempo,carro){const c=contaAdega();if(!c||!tempo)return Promise.resolve(false);
+ return rpc('nitro_enviar_recorde',{p_id:c.id,p_token:c.token,p_pista:pista,p_tempo_ms:Math.round(tempo*1000),p_carro:carro||''}).then(()=>true).catch(()=>false);}
+let recSync=false;
+async function sincronizarRecordes(){if(recSync||!contaAdega())return;recSync=true;for(let i=0;i<TRACKS.length;i++){const t=+LS.get(bestKey(i));if(t)await enviarRecorde(i,t,LS.get('nr_bestcar_'+i)||'');}}
+let rkTrack=0;
+function contaLinha(){const el=$('rkConta'),c=contaAdega();el.textContent='';
+ const bt=(t,fn)=>{const b=document.createElement('button');b.className='link';b.type='button';b.textContent=t;b.onclick=fn;return b;};
+ if(c){el.append('Jogando como ');const b=document.createElement('b');b.textContent=c.apelido;el.append(b,'. Seus recordes de 3 voltas entram no ranking.');if(!contaSite()&&contaJogo())el.append(' ',bt('Sair da conta',sairConta));}
+ else{el.append('Sem conta, os recordes ficam só neste aparelho. ',bt('Entrar com a conta da Adega',()=>abrirLogin('rank')),' ou ');const a=document.createElement('a');a.href='https://adegadoedu.github.io/Tycoon/';a.textContent='criar conta';a.style.color='#ffd23d';el.append(a,'.');}}
+async function renderRank(){contaLinha();
+ $('rkTabs').innerHTML=TRACKS.map((t,i)=>`<button class="${i===rkTrack?'sel':''}" data-rk="${i}">${t.name}</button>`).join('');
+ document.querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>{rkTrack=+b.dataset.rk;renderRank();});
+ const list=$('rkList'),info=$('rkInfo'),c=contaAdega();list.textContent='';info.textContent='Carregando…';
+ const row=(pos,nome,t,car,eu)=>{const tr=document.createElement('tr');if(eu)tr.className='me';const a=document.createElement('td');a.textContent=ord(pos);const b=document.createElement('td');b.textContent=nome+(eu?' (você)':'');if(car){const s=document.createElement('small');s.textContent=car;b.appendChild(s);}const d=document.createElement('td');d.textContent=fmt(t);tr.append(a,b,d);list.appendChild(tr);};
+ try{await sincronizarRecordes();const rows=await rpc('nitro_ranking',{p_pista:rkTrack,p_id:c?c.id:null})||[];
+  info.textContent=rows.length?`Melhores tempos de 3 voltas na ${TRACKS[rkTrack].name}.`:'Ninguém correu esta pista ainda. Seja o primeiro!';
+  rows.forEach(r=>row(Number(r.posicao),r.apelido,r.tempo_ms/1000,r.carro,!!r.eu));}
+ catch(e){const t=+LS.get(bestKey(rkTrack));info.textContent='O ranking online não está disponível aqui (ele funciona na versão do GitHub). Abaixo, o seu recorde neste aparelho.';if(t)row(1,c?c.apelido:'Você',t,LS.get('nr_bestcar_'+rkTrack)||'',true);}}
+$('mRank').onclick=()=>{show('rank');renderRank();};
 
 // ================= LOOP =================
 const CAMS=[{n:'Perto',d:5.6,h:1.95,ah:7,ay:0.95,lag:22,yaw:16,drift:0.45,lean:1.6,roll:0.025,fov:70},
