@@ -215,6 +215,7 @@ h1.sm{font-size:clamp(32px,7vw,54px);margin-bottom:12px}
   <div class="top"><button class="back pill" id="oBack">‹ Voltar</button><span></span></div>
   <h1 class="big sm">DESAFIAR AMIGO</h1>
   <p class="sub">Corrida ao vivo, 1 contra 1. Crie uma sala e mande o link para o seu amigo, ou entre com o código que ele mandou.</p>
+  <p class="sub" id="oWarn" style="color:#ffd23d;display:none">Aqui dentro do Claude a conexão online fica bloqueada. Para desafiar um amigo, jogue pelo site <a href="https://adegadoedu.github.io/nitrorush/" target="_blank" rel="noopener" style="color:#18d8ff">adegadoedu.github.io/nitrorush</a> ou pelo app Android.</p>
   <div class="frm"><label for="oName">Seu apelido</label><input id="oName" maxlength="14" autocomplete="nickname"></div>
   <h2>Seu carro</h2><div class="row r5" id="oCars"></div>
   <div id="oSetup">
@@ -1129,7 +1130,7 @@ function setup(){
  finishOrder=[];raceT=0;lapStart=0;bestLap=Infinity;curLap=-1;shake=0;lastBeep=-1;clearSkid();applyQuality();
  state='countdown';cd=3.6;
  const rec=+LS.get(bestKey(trackSel));$('best').textContent=mode==='online'?'contra '+NET.oppName:rec?'Recorde '+fmt(rec):'';$('again').style.display='';$('again').textContent='CORRER DE NOVO';
- OVS.forEach(o=>$(o).classList.add('hid'));$('hud').style.display='block';$('camb').style.display='block';paused=false;$('pzp').style.display='none';$('pzb').style.display='block';$('pzb').textContent=mode==='online'?'Sair':'II Pausa';
+ try{if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();}catch(e){}for(const k in keys)keys[k]=false;OVS.forEach(o=>$(o).classList.add('hid'));$('hud').style.display='block';$('camb').style.display='block';paused=false;$('pzp').style.display='none';$('pzb').style.display='block';$('pzb').textContent=mode==='online'?'Sair':'II Pausa';
  if(isTouch)$('touch').style.display='block';document.body.classList.add('racing');if(tiltOn)tiltCalibrate();
  camera.position.set(P.pos.x-Math.sin(P.heading)*30,P.y+14,P.pos.z-Math.cos(P.heading)*30);setTimeout(()=>updateProbe(true),50);
 }
@@ -1197,8 +1198,20 @@ function quitRace(){$('pzb').style.display='none';$('pzp').style.display='none';
 
 
 const kmap={ArrowLeft:'L',KeyA:'L',ArrowRight:'R',KeyD:'R',ArrowDown:'B',KeyS:'B',Space:'N',KeyN:'N',ShiftLeft:'X',ShiftRight:'X',KeyZ:'X'};
-addEventListener('keydown',e=>{if(kmap[e.code]){keys[kmap[e.code]]=true;e.preventDefault();}if(e.code==='KeyM')setMute(!muted);if(e.code==='KeyC'&&P&&state!=='menu')setCam((camMode+1)%CAMS.length);if((e.code==='KeyP'||e.code==='Escape')&&P&&(state==='race'||state==='countdown'))setPaused($('pzp').style.display!=='flex');if(e.code==='KeyQ'&&$('pzp').style.display==='flex')quitRace();if(e.code==='Enter'&&state==='menu')setup();});
-addEventListener('keyup',e=>{if(kmap[e.code])keys[kmap[e.code]]=false;});
+const typing=e=>{const t=e.target;return !!t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable);};
+const inRace=()=>!!P&&(state==='race'||state==='countdown');
+addEventListener('keydown',e=>{if(typing(e)||e.ctrlKey||e.metaKey||e.altKey)return;
+ const race=inRace();
+ if(race&&kmap[e.code]){keys[kmap[e.code]]=true;e.preventDefault();}
+ if(race&&(e.code==='Space'||e.code==='Enter'||e.code.startsWith('Arrow')))e.preventDefault();
+ if(e.repeat)return;
+ if(e.code==='KeyM'){setMute(!muted);}
+ if(e.code==='KeyC'&&race)setCam((camMode+1)%CAMS.length);
+ if((e.code==='KeyP'||e.code==='Escape')&&race){e.preventDefault();setPaused($('pzp').style.display!=='flex');}
+ if(e.code==='KeyQ'&&race&&$('pzp').style.display==='flex')quitRace();
+ if(e.code==='Enter'&&state==='menu'&&!$('quick').classList.contains('hid')&&!(e.target&&e.target.tagName==='BUTTON')){e.preventDefault();$('go').click();}});
+addEventListener('keyup',e=>{if(kmap[e.code]){keys[kmap[e.code]]=false;if(inRace())e.preventDefault();}});
+addEventListener('pointerdown',e=>{if(!typing(e))try{window.focus();}catch(_){}});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
 [['bN','N'],['bB','B'],['bX','X']].forEach(([id,k])=>{const b=$(id);
  const dn=e=>{initAudio();keys[k]=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();};
@@ -1440,6 +1453,7 @@ function renderOnline(){
 const netStatus=t=>{$('oStatus').textContent=t;};
 function netSend(m){if(NET.conn&&NET.conn.open)try{NET.conn.send(m);}catch(e){}}
 function loadPeer(){return new Promise((res,rej)=>{if(window.Peer)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=()=>res();s.onerror=()=>rej(new Error('peerjs'));document.head.appendChild(s);});}
+const ONLINE_HOST_OK=IN_APP||/github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);if(!ONLINE_HOST_OK)$('oWarn').style.display='';
 const ONLINE_FAIL='Não foi possível conectar ao serviço online. Ele funciona na versão publicada no GitHub (adegadoedu.github.io/NitroRush). Confira também a sua internet.';
 function netClose(){try{NET.conn&&NET.conn.close();}catch(e){}try{NET.peer&&NET.peer.destroy();}catch(e){}NET.conn=null;NET.peer=null;NET.ready=false;}
 function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='';for(let i=0;i<5;i++)c+=A[Math.floor(Math.random()*A.length)];return c;}
@@ -1450,17 +1464,17 @@ function resetLobby(){$('oSetup').classList.remove('hid');$('oLobby').classList.
 async function createRoom(){
  try{await loadPeer();}catch(e){netStatus(ONLINE_FAIL);return;}
  netClose();NET.role='host';NET.code=genCode();NET.track=oTrack;netStatus('Criando a sala…');
- const peer=NET.peer=new Peer('nitrorush-'+NET.code,{debug:0});
- peer.on('open',()=>{netStatus('');showLobby('Esperando o seu amigo entrar…');});
+ const peer=NET.peer=new Peer('nitrorush-'+NET.code,{debug:0});let ok=false;setTimeout(()=>{if(!ok&&NET.peer===peer)netStatus(ONLINE_FAIL);},12000);
+ peer.on('open',()=>{ok=true;netStatus('');showLobby('Esperando o seu amigo entrar…');});
  peer.on('connection',c=>{if(NET.conn&&NET.conn.open){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),300);});return;}bindConn(c);});
- peer.on('error',e=>{if(e.type==='unavailable-id')createRoom();else{netStatus(e.type==='network'||e.type==='server-error'||e.type==='socket-error'?ONLINE_FAIL:'Erro na conexão ('+e.type+').');}});}
+ peer.on('error',e=>{ok=true;if(e.type==='unavailable-id')createRoom();else{netStatus(e.type==='network'||e.type==='server-error'||e.type==='socket-error'?ONLINE_FAIL:'Erro na conexão ('+e.type+').');}});}
 async function joinRoom(code){
  code=(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==5){netStatus('O código tem 5 letras ou números.');return;}
  try{await loadPeer();}catch(e){netStatus(ONLINE_FAIL);return;}
  netClose();NET.role='guest';NET.code=code;netStatus('Conectando na sala '+code+'…');
- const peer=NET.peer=new Peer({debug:0});
- peer.on('open',()=>{bindConn(peer.connect('nitrorush-'+code,{reliable:true}));});
- peer.on('error',e=>{netStatus(e.type==='peer-unavailable'?'Sala não encontrada. Confira o código ou peça um novo link.':e.type==='network'||e.type==='server-error'||e.type==='socket-error'?ONLINE_FAIL:'Erro na conexão ('+e.type+').');});}
+ const peer=NET.peer=new Peer({debug:0});let ok=false;setTimeout(()=>{if(!ok&&NET.peer===peer&&!(NET.conn&&NET.conn.open))netStatus(ONLINE_FAIL);},15000);
+ peer.on('open',()=>{ok=true;bindConn(peer.connect('nitrorush-'+code,{reliable:true}));});
+ peer.on('error',e=>{ok=true;netStatus(e.type==='peer-unavailable'?'Sala não encontrada. Confira o código ou peça um novo link.':e.type==='network'||e.type==='server-error'||e.type==='socket-error'?ONLINE_FAIL:'Erro na conexão ('+e.type+').');});}
 function bindConn(c){NET.conn=c;
  c.on('open',()=>{c.send({t:'hello',name:myName(),car:oCar});});
  c.on('data',onNet);
@@ -1527,7 +1541,7 @@ function setPaused(v){if(!P||!(state==='race'||state==='countdown'))return;
  $('pzT').textContent=on?'SAIR DA CORRIDA?':'PAUSA';$('pzGo').textContent=on?'VOLTAR À CORRIDA':'CONTINUAR';
  $('pzH').textContent=isTouch?'':on?'Esc volta para a corrida':'P ou Esc continua · Q sai';
  msg('','#fff',0.01);$('pzp').style.display=v?'flex':'none';}
-$('pzb').onclick=e=>{setPaused(true);e.currentTarget.blur();};$('pzGo').onclick=()=>setPaused(false);$('pzQuit').onclick=()=>quitRace();
+$('pzb').onclick=e=>{setPaused(true);e.currentTarget.blur();};$('pzGo').onclick=e=>{setPaused(false);e.currentTarget.blur();};$('pzQuit').onclick=()=>quitRace();
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(!paused&&mode!=='online')setPaused(true);try{A.c&&A.c.suspend();}catch(e){}}else{try{A.c&&!muted&&A.c.resume();}catch(e){}}});
 if(/Android/i.test(navigator.userAgent)&&!IN_APP)$('mApk').style.display='inline-block';
 const CapApp=IN_APP&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
