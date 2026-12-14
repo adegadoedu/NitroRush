@@ -988,7 +988,7 @@ function updatePlayer(dt){
  const C=P.C,racing=state==='race'&&!P.finished&&!(P.crash>0);
  let st=racing?((keys.R?1:0)-(keys.L?1:0)):0;
  if(P.finished){const t=tan[P.idx];const lat=(P.pos.x-pts[P.idx].x)*rgt[P.idx].x+(P.pos.z-pts[P.idx].z)*rgt[P.idx].z;const want=wrap(Math.atan2(t.x,t.z)+lat*0.03-P.heading);st=cl(-want*3,-1,1);}
- P.steer+=(st-P.steer)*Math.min(1,dt*(st===0?14:(Math.sign(st)!==Math.sign(P.steer)?16:11-4*Math.min(1,P.speed/90))));
+ P.steer+=(st-P.steer)*Math.min(1,dt*(st===0?14:(Math.sign(st)!==Math.sign(P.steer)?16:15-3*Math.min(1,P.speed/90))));
  const brake=racing&&keys.B,driftKey=racing&&keys.X;
  const nitroOn=racing&&keys.N&&P.nitro>0.01;
  if(nitroOn&&!P.nitroOn)S.whoosh();
@@ -1011,10 +1011,10 @@ function updatePlayer(dt){
    else{P.speed+=C.acc*Math.max(0,1-P.speed/top)*dt*(nitroOn?2.4:1);if(P.speed>top)P.speed-=(P.speed-top)*0.9*dt;}
    if(P.drift){P.speed-=3*dt;P.nitro=Math.min(1,P.nitro+dt*0.2);}
    P.speed=Math.max(0,P.speed);
-   const yaw=P.steer*C.hand*(1.75+0.45*Math.min(1,P.speed/80))*Math.min(1,P.speed/10)*(P.drift?1.3:1)*(brake&&!P.drift?1.12:1);
+   const yaw=P.steer*C.hand*(2.6+0.3*Math.min(1,P.speed/80))*Math.min(1,P.speed/8)*(P.drift?1.3:1)*(brake&&!P.drift?1.15:1);
    P.heading-=yaw*dt;
-   if(!P.drift&&P.speed>8)P.heading+=wrap(aim-P.heading)*Math.min(1,(st===0?2.6:(edge>0&&Math.sign(P.steer)!==-Math.sign(plat)?1.2:0.4))*dt);
-   const grip=P.drift?2.6:20;let diff=wrap(P.heading-P.va);const slip=P.drift?0.6:0.3;
+   if(!P.drift&&P.speed>8)P.heading+=wrap(aim-P.heading)*Math.min(1,(st===0?2.6:(edge>0.6&&Math.sign(P.steer)===-Math.sign(plat)*-1?0.5:0))*dt);
+   const grip=P.drift?2.6:24;let diff=wrap(P.heading-P.va);const slip=P.drift?0.6:0.3;
    if(Math.abs(diff)>slip){P.va=P.heading-Math.sign(diff)*slip;diff=wrap(P.heading-P.va);}
    P.va+=diff*Math.min(1,grip*dt);
   }else{
