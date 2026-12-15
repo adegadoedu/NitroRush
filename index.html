@@ -44,7 +44,7 @@ button{font-family:inherit}
 #mm{width:100px;height:100px;top:auto;bottom:150px;right:10px}#spd{font-size:40px}#nw{width:150px}#pos{font-size:34px}#mute{top:auto;bottom:110px;left:auto;right:12px;transform:none}}
 </style>
 <div id="fx"></div>
-<button id="mute">Som: ligado</button><button id="camb">Câmera: Perto</button><button id="pzb" aria-label="Pausar ou sair da corrida">II Pausa</button>
+<button id="mute">Som: ligado</button><button id="camb">Câmera: Perto</button><button id="avisoVersao" type="button" style="display:none"></button><button id="pzb" aria-label="Pausar ou sair da corrida">II Pausa</button>
 <div id="pzp"><div class="pzbox"><div class="pzt" id="pzT">PAUSA</div><button class="go" id="pzGo">CONTINUAR</button><button class="go alt" id="pzQuit">SAIR DA CORRIDA</button><div class="pzh" id="pzH"></div></div></div>
 <div id="hud">
   <div class="pn" id="tl"><div id="pos" class="big">6<small>/6</small></div><div id="lap">Volta 1/3</div><div id="time">0:00.00</div><div id="best"></div></div>
@@ -84,6 +84,7 @@ body.touchui #camb{left:calc(50% + 4px)!important;right:auto!important}
 body.touchui #pos{font-size:32px}
 #pzb{position:fixed;z-index:9;display:none;top:calc(8px + env(safe-area-inset-top,0px));left:calc(50% - 122px);transform:translateX(-100%);background:rgba(14,8,40,.6);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:20px;padding:6px 14px;font-weight:700;font-size:13px;min-height:34px;min-width:44px;pointer-events:auto}
 #pzp{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(10,6,30,.55)}
+#avisoVersao{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 18px);z-index:50;font:700 15px Barlow,system-ui,sans-serif;padding:11px 20px;border-radius:999px;border:2px solid #fff;background:#ffd23d;color:#140c2e;box-shadow:0 6px 24px rgba(0,0,0,.45);cursor:pointer;max-width:92vw;min-height:44px}
 .pzh{color:#fff;opacity:.75;font-size:14px}
 .pzbox{display:flex;flex-direction:column;gap:12px;align-items:center}.pzt{font:italic 44px 'Russo One',sans-serif;color:#fff;text-shadow:0 0 18px #18d8ff}
 #mApk{text-decoration:none;display:none}
@@ -189,6 +190,7 @@ h1.sm{font-size:clamp(32px,7vw,54px);margin-bottom:12px}
     O carro se alinha sozinho com a pista quando você solta a direção. A assistência de curva tira a velocidade sozinha antes das curvas fechadas (desligue no menu para correr sem ajuda). Batidas fortes no muro ou em carros destruídos arrebentam o seu carro.<br>No ar, segure <kbd>←</kbd> ou <kbd>→</kbd> para um <b>barrel roll</b> (ele se completa sozinho).<br>
     Bata em um rival por trás em alta velocidade para um <b>takedown</b>. Drift, saltos e ultrapassagens enchem o nitro.</div>
   <p class="cred">Modelo 3D do carro: "Car Concept" de Eric Chadwick / Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/" style="color:#fff">CC BY 4.0</a> (otimizado, recolorido e sem logotipos). Rochas, penhascos, árvores e samambaias: Poly Haven (CC0), via repositório de assets do Babylon.js. Iluminação HDRI: Poly Haven via pmndrs/assets (CC0).</p>
+  <p class="cred" id="verTxt">Versão 14/12/2026 21h10 · motos, fotos 3D da garagem, teclado corrigido e aviso de atualização</p>
 </div></div>
 <div class="ov hid" id="quick"><div class="box">
   <div class="top"><button class="back pill" data-to="menu">‹ Voltar</button><span></span></div>
@@ -1130,13 +1132,13 @@ function setup(){
  finishOrder=[];raceT=0;lapStart=0;bestLap=Infinity;curLap=-1;shake=0;lastBeep=-1;clearSkid();applyQuality();
  state='countdown';cd=3.6;
  const rec=+LS.get(bestKey(trackSel));$('best').textContent=mode==='online'?'contra '+NET.oppName:rec?'Recorde '+fmt(rec):'';$('again').style.display='';$('again').textContent='CORRER DE NOVO';
- try{if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();}catch(e){}for(const k in keys)keys[k]=false;OVS.forEach(o=>$(o).classList.add('hid'));$('hud').style.display='block';$('camb').style.display='block';paused=false;$('pzp').style.display='none';$('pzb').style.display='block';$('pzb').textContent=mode==='online'?'Sair':'II Pausa';
+ try{if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();}catch(e){}for(const k in keys)keys[k]=false;OVS.forEach(o=>$(o).classList.add('hid'));$('hud').style.display='block';$('camb').style.display='block';paused=false;$('pzp').style.display='none';$('avisoVersao').style.display='none';$('pzb').style.display='block';$('pzb').textContent=mode==='online'?'Sair':'II Pausa';
  if(isTouch)$('touch').style.display='block';document.body.classList.add('racing');if(tiltOn)tiltCalibrate();
  camera.position.set(P.pos.x-Math.sin(P.heading)*30,P.y+14,P.pos.z-Math.cos(P.heading)*30);setTimeout(()=>updateProbe(true),50);
 }
 // ================= NAVIGATION & CAREER =================
 const OVS=['menu','quick','career','garage','online','ajustes','rank','login','res'];
-function show(id){if(id==='quick'||id==='garage')makeThumbs();$('camb').style.display='none';$('pzb').style.display='none';$('pzp').style.display='none';OVS.forEach(o=>$(o).classList.toggle('hid',o!==id));if(id==='quick')renderMenu();if(id==='career')renderCareer();if(id==='garage')renderGarage();}
+function show(id){if(id==='quick'||id==='garage')makeThumbs();if(typeof mostrarAvisoVersao==='function')setTimeout(mostrarAvisoVersao,0);$('camb').style.display='none';$('pzb').style.display='none';$('pzp').style.display='none';OVS.forEach(o=>$(o).classList.toggle('hid',o!==id));if(id==='quick')renderMenu();if(id==='career')renderCareer();if(id==='garage')renderGarage();}
 document.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>show(b.dataset.to));
 $('mQuick').onclick=()=>{mode='quick';show('quick');};
 $('mCareer').onclick=()=>{mode='career';show('career');};
@@ -1535,6 +1537,20 @@ const escapeHTML=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>'
 if(/^#sala-[A-Z0-9]{5}$/i.test(location.hash)){const code=location.hash.slice(6).toUpperCase();const go=()=>{mode='online';resetLobby();renderOnline();show('online');$('oCode').value=code;netStatus('Você recebeu um convite para a sala '+code+'. Escolha seu apelido e carro e clique em Entrar na sala.');};
  const w=setInterval(()=>{if(!$('mOnline').disabled){clearInterval(w);go();}},300);}
 
+// ================= AVISO DE VERSÃO NOVA (igual ao Tycoon) =================
+const SITE_URL='https://adegadoedu.github.io/nitrorush/',APK_URL='https://github.com/adegadoedu/nitrorush/releases/latest/download/nitrorush.apk';
+const versaoDe=t=>((String(t).match(/Versão ([^<]+?)\s*<\/p>/)||[])[1]||'').trim();
+const VERSAO_JOGO=versaoDe(document.documentElement.innerHTML);let versaoNova='';
+async function conferirVersao(){
+ if(!VERSAO_JOGO||versaoNova||!(IN_APP||/github\.io$/.test(location.hostname)))return;
+ try{const r=await fetch((IN_APP?SITE_URL:location.pathname)+'?versao='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+  const v=versaoDe(await r.text());if(v&&v!==VERSAO_JOGO){versaoNova=v;mostrarAvisoVersao();}}catch(e){}}
+function mostrarAvisoVersao(){const b=$('avisoVersao');if(!versaoNova)return;
+ b.textContent=IN_APP?'🆕 Saiu uma versão nova do app! Toque para baixar':'🆕 Saiu uma versão nova do jogo! Toque para atualizar';
+ b.style.display=(state==='race'||state==='countdown')?'none':'block';}
+$('avisoVersao').onclick=()=>{if(IN_APP)location.href=APK_URL;else location.replace(location.pathname+'?v='+Date.now());};
+setTimeout(conferirVersao,15000);setInterval(conferirVersao,10*60*1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)conferirVersao();});
 // ================= PAUSA / APP =================
 function setPaused(v){if(!P||!(state==='race'||state==='countdown'))return;
  const on=mode==='online';if(!on)paused=v;
