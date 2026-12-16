@@ -94,6 +94,15 @@ body.touchui #pos{font-size:32px}
 #qcp{position:fixed;z-index:36;display:none;flex-direction:column;gap:6px;top:calc(48px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:rgba(14,8,40,.92);padding:10px;border-radius:16px;border:1px solid rgba(255,255,255,.25)}
 #qcp button{background:rgba(255,255,255,.1);color:#fff;border:0;border-radius:12px;padding:10px 16px;font:700 15px Barlow,sans-serif;text-align:left;min-height:44px;cursor:pointer}
 .qcrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}
+.pfnivel{display:flex;align-items:center;gap:16px;background:rgba(255,255,255,.07);border-radius:16px;padding:14px 18px;text-align:left;max-width:560px;margin:0 auto}
+.pfnivel small{opacity:.75;font-size:13px}.lvbadge{width:62px;height:62px;border-radius:50%;background:linear-gradient(135deg,#18d8ff,#ff3d7f);display:flex;align-items:center;justify-content:center;font:28px 'Russo One',sans-serif;flex-shrink:0}
+.xpbar{display:block;height:10px;border-radius:5px;background:rgba(255,255,255,.15);overflow:hidden;margin:6px 0 4px}.xpbar u{display:block;height:100%;background:linear-gradient(90deg,#18d8ff,#ffd23d)}
+.pfstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.tile{background:rgba(255,255,255,.07);border-radius:14px;padding:12px 8px}.tile b{display:block;font:24px 'Russo One',sans-serif;color:#ffd23d}.tile span{font-size:13px;opacity:.8}
+.pfach{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:left}.ach{background:rgba(255,255,255,.05);border-radius:12px;padding:10px 12px;opacity:.55}.ach.on{opacity:1;background:rgba(255,210,61,.14);border:1px solid rgba(255,210,61,.5)}.ach b{display:block;font-size:15px}.ach span{font-size:13px;opacity:.8}
+table.hist td{font-size:14px;white-space:nowrap}
+#rXP{max-width:520px;margin:6px auto 12px}.xpline{display:flex;align-items:center;gap:12px}.xpline b{color:#ffd23d;white-space:nowrap}.xpline span{white-space:nowrap;font-weight:700}.xpline .xpbar{flex:1;margin:0}
+.lvup{font:22px 'Russo One',sans-serif;color:#18d8ff;margin:8px 0 0}.achnew{margin:6px 0 0;color:#ffd23d}
+@media (max-width:600px){.pfstats{grid-template-columns:repeat(2,minmax(0,1fr))}.pfach{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pzh{color:#fff;opacity:.75;font-size:14px}
 .pzbox{display:flex;flex-direction:column;gap:12px;align-items:center}.pzt{font:italic 44px 'Russo One',sans-serif;color:#fff;text-shadow:0 0 18px #18d8ff}
 #mApk{text-decoration:none;display:none}
@@ -193,13 +202,13 @@ h1.sm{font-size:clamp(32px,7vw,54px);margin-bottom:12px}
     <button class="mode" id="mOnline" disabled><b class="big">DESAFIAR AMIGO</b><em>Corrida ao vivo contra um amigo pela internet</em></button>
   </div>
   <p class="sub" id="loadmsg">Carregando carros…</p>
-  <button id="mAjustes" class="pill">Ajustes</button> <button id="mRank" class="pill">Ranking</button> <a id="mApk" class="pill" href="https://github.com/adegadoedu/nitrorush/releases/latest/download/nitrorush.apk">Baixar app Android</a>
+  <button id="mPerfil" class="pill">Perfil</button> <button id="mAjustes" class="pill">Ajustes</button> <button id="mRank" class="pill">Ranking</button> <a id="mApk" class="pill" href="https://github.com/adegadoedu/nitrorush/releases/latest/download/nitrorush.apk">Baixar app Android</a>
   <div class="help" id="help">O carro acelera sozinho.<br>
     <kbd>←</kbd> <kbd>→</kbd> virar · <kbd>↓</kbd> frear (pode frear e virar junto) · <kbd>Shift</kbd> + virar = <b>drift</b> · <kbd>Espaço</kbd> nitro · <kbd>P</kbd> pausa · <kbd>C</kbd> câmera · <kbd>M</kbd> som<br>
     O carro se alinha sozinho com a pista quando você solta a direção. A assistência de curva tira a velocidade sozinha antes das curvas fechadas (desligue no menu para correr sem ajuda). Batidas fortes no muro ou em carros destruídos arrebentam o seu carro.<br>No ar, segure <kbd>←</kbd> ou <kbd>→</kbd> para um <b>barrel roll</b> (ele se completa sozinho).<br>
     Bata em um rival por trás em alta velocidade para um <b>takedown</b>. Drift, saltos e ultrapassagens enchem o nitro.</div>
   <p class="cred">Modelo 3D do carro: "Car Concept" de Eric Chadwick / Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/" style="color:#fff">CC BY 4.0</a> (otimizado, recolorido e sem logotipos). Rochas, penhascos, árvores e samambaias: Poly Haven (CC0), via repositório de assets do Babylon.js. Iluminação HDRI: Poly Haven via pmndrs/assets (CC0).</p>
-  <p class="cred" id="verTxt">Versão 16/12/2026 01h30 · desafio online mais estável: largada sincronizada, reconexão, sinal da conexão e mensagens rápidas</p>
+  <p class="cred" id="verTxt">Versão 16/12/2026 02h30 · perfil com nível, XP, estatísticas, conquistas e histórico; ranking da semana e do mês</p>
 </div></div>
 <div class="ov hid" id="quick"><div class="box">
   <div class="top"><button class="back pill" data-to="menu">‹ Voltar</button><span></span></div>
@@ -260,10 +269,21 @@ h1.sm{font-size:clamp(32px,7vw,54px);margin-bottom:12px}
     <div class="pills"><button id="qual" class="pill">Gráficos: Alto</button> <button id="asst" class="pill">Assistência de curva: Ligada</button> <button id="hand" class="pill">Direção: Asphalt</button></div>
   </div>
 </div></div>
+<div class="ov hid" id="perfil"><div class="box">
+  <div class="top"><button class="back pill" data-to="menu">‹ Voltar</button><span></span></div>
+  <h1 class="big sm" id="pfNome">PILOTO</h1>
+  <div class="pfnivel" id="pfNivel"></div>
+  <p class="sub" id="pfConta"></p>
+  <h2>Estatísticas</h2><div class="pfstats" id="pfStats"></div>
+  <h2>Melhores tempos (3 voltas)</h2><table class="rk" id="pfBest"></table>
+  <h2>Conquistas <small id="pfAchN"></small></h2><div class="pfach" id="pfAch"></div>
+  <h2>Últimas corridas</h2><div style="overflow-x:auto"><table class="rk hist" id="pfHist"></table></div>
+</div></div>
 <div class="ov hid" id="rank"><div class="box">
   <div class="top"><button class="back pill" data-to="menu">‹ Voltar</button><span></span></div>
   <h1 class="big sm">RANKING</h1>
   <p class="sub" id="rkConta"></p>
+  <div class="tabs" id="rkPer"></div>
   <div class="tabs" id="rkTabs"></div>
   <p class="sub" id="rkInfo"></p>
   <table class="rk" id="rkList"></table>
@@ -284,6 +304,7 @@ h1.sm{font-size:clamp(32px,7vw,54px);margin-bottom:12px}
   <p class="sub" id="rs"></p>
   <table id="rtab"></table>
   <div id="rPrize"></div>
+  <div id="rXP"></div>
   <button class="go" id="rNext">CONTINUAR</button> <button class="go alt" id="again">CORRER DE NOVO</button>
 </div></div>
 
@@ -1244,13 +1265,13 @@ function setup(){
  if(mode==='online')rType='race';
  finishOrder=[];raceT=0;lapStart=0;bestLap=Infinity;curLap=-1;shake=0;lastBeep=-1;clearSkid();applyQuality();
  state='countdown';cd=3.6;
- const rec=+LS.get(bestKey(trackSel));$('best').textContent=mode==='online'?'contra '+NET.oppName:rec?'Recorde '+fmt(rec):'';$('again').style.display='';$('again').textContent='CORRER DE NOVO';modeSetup(C);
+ const rec=+LS.get(bestKey(trackSel));$('best').textContent=mode==='online'?'contra '+NET.oppName:rec?'Recorde '+fmt(rec):'';$('again').style.display='';$('again').textContent='CORRER DE NOVO';$('rXP').innerHTML='';modeSetup(C);
  try{if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();}catch(e){}for(const k in keys)keys[k]=false;OVS.forEach(o=>$(o).classList.add('hid'));$('hud').style.display='block';$('camb').style.display='block';paused=false;$('pzp').style.display='none';$('avisoVersao').style.display='none';$('pzb').style.display='block';$('pzb').textContent=mode==='online'?'Sair':'II Pausa';$('qcb').style.display=mode==='online'?'block':'none';$('qcp').style.display='none';
  if(isTouch)$('touch').style.display='block';document.body.classList.add('racing');if(tiltOn)tiltCalibrate();
  camera.position.set(P.pos.x-Math.sin(P.heading)*30,P.y+14,P.pos.z-Math.cos(P.heading)*30);setTimeout(()=>updateProbe(true),50);
 }
 // ================= NAVIGATION & CAREER =================
-const OVS=['menu','quick','career','garage','online','ajustes','rank','login','res'];
+const OVS=['menu','quick','career','garage','online','ajustes','rank','login','res','perfil'];
 function show(id){if(id==='quick'||id==='garage')makeThumbs();if(id!=='res'){$('qcb').style.display='none';$('qcp').style.display='none';}if(typeof mostrarAvisoVersao==='function')setTimeout(mostrarAvisoVersao,0);$('camb').style.display='none';$('pzb').style.display='none';$('pzp').style.display='none';OVS.forEach(o=>$(o).classList.toggle('hid',o!==id));if(id==='quick')renderMenu();if(id==='career')renderCareer();if(id==='online'&&typeof renderOnline==='function')renderOnline();if(id==='garage')renderGarage();}
 document.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>show(b.dataset.to));
 $('mQuick').onclick=()=>{mode='quick';show('quick');};
@@ -1545,7 +1566,7 @@ function sync(o,heading,roll,pitch,spin,dt){
 function showResults(){
  if(state==='menu')return;
  state='results';
- if(mode==='online'){renderOnlineResults();show('res');$('hud').style.display='none';$('touch').style.display='none';document.body.classList.remove('racing');if(window.__resetStick)window.__resetStick();for(const k in keys)keys[k]=false;$('fx').style.opacity=0;return;}
+ if(mode==='online'){$('rXP').innerHTML='';renderOnlineResults();show('res');$('hud').style.display='none';$('touch').style.display='none';document.body.classList.remove('racing');if(window.__resetStick)window.__resetStick();for(const k in keys)keys[k]=false;$('fx').style.opacity=0;return;}
  let all=[...finishOrder,...[P,...AIs].filter(o=>!finishOrder.includes(o)).sort((a,b)=>(b===P?b.prog:b.s)-(a===P?a.prog:a.s))];
  if(rType==='elim'){const alive=[P,...AIs].filter(o=>!o.out).sort((a,b)=>(b===P?b.prog:b.s)-(a===P?a.prog:a.s));all=[...alive,...(P.out?[P]:[]),...MS.elimOrder.slice().reverse()];}
  const MR=rType==='time'||rType==='police'?modeResults():null;
@@ -1562,6 +1583,9 @@ function showResults(){
   CR.money+=tot;CR.done[curEvent]=Math.min(CR.done[curEvent]||9,pp);saveCR();
   const unl=curEvent+1<EVENTS.length&&wasLocked&&unlocked(curEvent+1);
   $('rPrize').innerHTML=`<table>${rows.map(r=>`<tr><td>${r[0]}</td><td style="text-align:right">${money(r[1])}</td></tr>`).join('')}<tr class="me"><td>Total ganho</td><td style="text-align:right">${money(tot)}</td></tr></table><p class="sub">Saldo: <span class="rec">${money(CR.money)}</span>${unl?' · <span class="rec">Próximo evento liberado!</span>':pp>3&&wasLocked?' · Termine no pódio para liberar o próximo evento':''}</p>`;}
+ {const tot=rType==='time'?3:rType==='police'?1:all.length,win=pp===1&&!(MR&&rType==='time'&&P.timeout),done=!(P.timeout||P.busted||P.out);
+  const lbl=rType==='time'?(P.timeout?'Tempo esgotado':['Ouro','Prata','Bronze'][pp-1]):rType==='police'?(P.busted?'Preso':'Escapou'):rType==='elim'&&P.out?'Eliminado '+ord(pp):ord(pp)+' de '+tot;
+  recordRace({type:rType,track:trackSel,car:mode==='career'?CR.sel:carSel,pos:pp,win,pod:rType==='time'?!P.timeout:pp<=3&&rType!=='police'?true:win,done,time:P.fin,lbl,online:false});mpLabel();}
  show('res');$('hud').style.display='none';$('touch').style.display='none';document.body.classList.remove('racing');if(window.__resetStick)window.__resetStick();for(const k in keys)keys[k]=false;$('fx').style.opacity=0;
 }
 
@@ -1751,6 +1775,7 @@ function collideRemote(){const R=NET.remote;if(!R||!R.m.g.visible||NET.reconnect
    else{netSend({t:'hit',k:'bump'});msg('ENCOSTÃO! +NITRO','#18d8ff',0.8);}
    if(vn>3){shake=Math.max(shake,Math.min(1,vn*0.04));S.thump();}}}}
 function renderOnlineResults(){const me=P.fin,op=NET.oppDNF&&!NET.oppFin?0:NET.oppFin,won=!op||me<op;
+ if(!P.recorded){P.recorded=true;recordRace({type:'race',track:trackSel,car:oCar,pos:won?1:2,win:won,pod:true,done:true,time:me,lbl:(won?'Venceu ':'Perdeu para ')+NET.oppName,online:true});mpLabel();}
  $('rt').textContent=won?'VITÓRIA!':'2º LUGAR';
  $('rs').innerHTML=`${T.name} · você contra ${escapeHTML(NET.oppName)}`;
  const rows=[{n:'Você',t:me,me:1},{n:NET.oppName,t:op,dnf:NET.oppDNF&&!NET.oppFin}].sort((a,b)=>(a.t||1e9)-(b.t||1e9));
@@ -1836,10 +1861,11 @@ $('lgOk').onclick=fazerLogin;$('lgSenha').onkeydown=e=>{if(e.key==='Enter')fazer
 $('lgVoltar').onclick=e=>{e.preventDefault();show(afterLogin||'rank');};
 function sairConta(){try{localStorage.removeItem('nitro-conta');}catch(e){}renderRank();}
 function enviarRecorde(pista,tempo,carro){const c=contaAdega();if(!c||!tempo)return Promise.resolve(false);
- return rpc('nitro_enviar_recorde',{p_id:c.id,p_token:c.token,p_pista:pista,p_tempo_ms:Math.round(tempo*1000),p_carro:carro||''}).then(()=>true).catch(()=>false);}
+ const a={p_id:c.id,p_token:c.token,p_pista:pista,p_tempo_ms:Math.round(tempo*1000),p_carro:carro||''};
+ return rpc('nitro_enviar_recorde',{...a,p_versao:VERSAO_JOGO.slice(0,40)}).catch(e=>/muito_rapido|valor_invalido|jogador_invalido/.test(e.message)?Promise.reject(e):rpc('nitro_enviar_recorde',a)).then(()=>true).catch(()=>false);}
 let recSync=false;
-async function sincronizarRecordes(){if(recSync||!contaAdega())return;recSync=true;for(let i=0;i<TRACKS.length;i++){const t=+LS.get(bestKey(i));if(t)await enviarRecorde(i,t,LS.get('nr_bestcar_'+i)||'');}}
-let rkTrack=0;
+async function sincronizarRecordes(){if(recSync||!contaAdega())return;recSync=true;const who=contaAdega().id;for(let i=0;i<TRACKS.length;i++){const t=+LS.get(bestKey(i)),k='nr_sent_'+i+'_'+who;if(t&&+LS.get(k)!==t){if(await enviarRecorde(i,t,LS.get('nr_bestcar_'+i)||''))LS.set(k,String(t));}}}
+let rkTrack=0,rkPer='geral';
 function contaLinha(){const el=$('rkConta'),c=contaAdega();el.textContent='';
  const bt=(t,fn)=>{const b=document.createElement('button');b.className='link';b.type='button';b.textContent=t;b.onclick=fn;return b;};
  if(c){el.append('Jogando como ');const b=document.createElement('b');b.textContent=c.apelido;el.append(b,'. Seus recordes de 3 voltas entram no ranking.');if(!contaSite()&&contaJogo())el.append(' ',bt('Sair da conta',sairConta));}
@@ -1847,13 +1873,85 @@ function contaLinha(){const el=$('rkConta'),c=contaAdega();el.textContent='';
 async function renderRank(){contaLinha();
  $('rkTabs').innerHTML=TRACKS.map((t,i)=>`<button class="${i===rkTrack?'sel':''}" data-rk="${i}">${t.name}</button>`).join('');
  document.querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>{rkTrack=+b.dataset.rk;renderRank();});
+ $('rkPer').innerHTML=[['geral','Geral'],['semana','Esta semana'],['mes','Este mês']].map(([k,n])=>`<button class="${k===rkPer?'sel':''}" data-rp="${k}">${n}</button>`).join('');
+ document.querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>{rkPer=b.dataset.rp;renderRank();});
  const list=$('rkList'),info=$('rkInfo'),c=contaAdega();list.textContent='';info.textContent='Carregando…';
  const row=(pos,nome,t,car,eu)=>{const tr=document.createElement('tr');if(eu)tr.className='me';const a=document.createElement('td');a.textContent=ord(pos);const b=document.createElement('td');b.textContent=nome+(eu?' (você)':'');if(car){const s=document.createElement('small');s.textContent=car;b.appendChild(s);}const d=document.createElement('td');d.textContent=fmt(t);tr.append(a,b,d);list.appendChild(tr);};
- try{await sincronizarRecordes();const rows=await rpc('nitro_ranking',{p_pista:rkTrack,p_id:c?c.id:null})||[];
-  info.textContent=rows.length?`Melhores tempos de 3 voltas na ${TRACKS[rkTrack].name}.`:'Ninguém correu esta pista ainda. Seja o primeiro!';
+ try{await sincronizarRecordes();let rows;
+  if(rkPer==='geral')rows=await rpc('nitro_ranking',{p_pista:rkTrack,p_id:c?c.id:null})||[];
+  else{try{rows=await rpc('nitro_ranking_periodo',{p_pista:rkTrack,p_periodo:rkPer,p_id:c?c.id:null})||[];}catch(e){info.textContent='O ranking da semana e do mês ainda não foi ativado no servidor.';return;}}
+  const per=rkPer==='semana'?' nesta semana':rkPer==='mes'?' neste mês':'';
+  info.textContent=rows.length?`Melhores tempos de 3 voltas na ${TRACKS[rkTrack].name}${per}.`:`Ninguém correu esta pista${per} ainda. Seja o primeiro!`;
   rows.forEach(r=>row(Number(r.posicao),r.apelido,r.tempo_ms/1000,r.carro,!!r.eu));}
  catch(e){const t=+LS.get(bestKey(rkTrack));info.textContent='O ranking online não está disponível aqui (ele funciona na versão do GitHub). Abaixo, o seu recorde neste aparelho.';if(t)row(1,c?c.apelido:'Você',t,LS.get('nr_bestcar_'+rkTrack)||'',true);}}
 $('mRank').onclick=()=>{show('rank');renderRank();};
+// ================= PERFIL: NÍVEL, XP, ESTATÍSTICAS, CONQUISTAS E HISTÓRICO =================
+const PF_KEY='nr_perfil';
+const newPF=()=>({v:1,xp:0,lvl:1,st:{races:0,wins:0,pod:0,td:0,br:0,air:0,nm:0,km:0,secs:0,onRaces:0,onWins:0,elimWins:0,ttGold:0,escapes:0,busted:0,motoRaces:0,adegaRaces:0},hist:[],ach:{},upd:0});
+let PF;try{PF=Object.assign(newPF(),JSON.parse(LS.get(PF_KEY)||'null')||{});}catch(e){PF=newPF();}
+PF.st=Object.assign(newPF().st,PF.st||{});if(!Array.isArray(PF.hist))PF.hist=[];if(!PF.ach||typeof PF.ach!=='object')PF.ach={};
+const savePF=()=>{PF.upd=Date.now();LS.set(PF_KEY,JSON.stringify(PF));};
+const xpNeed=l=>200+l*150;
+function addXP(n){PF.xp+=n;let up=0;while(PF.xp>=xpNeed(PF.lvl)){PF.xp-=xpNeed(PF.lvl);PF.lvl++;up++;}return up;}
+const ACH=[
+ {id:'first',n:'Primeira corrida',d:'Termine uma corrida',ok:s=>s.races>=1},
+ {id:'win1',n:'Primeira vitória',d:'Vença uma corrida',ok:s=>s.wins>=1},
+ {id:'win10',n:'Colecionador',d:'Vença 10 corridas',ok:s=>s.wins>=10},
+ {id:'win50',n:'Lenda do asfalto',d:'Vença 50 corridas',ok:s=>s.wins>=50},
+ {id:'race50',n:'Piloto dedicado',d:'Corra 50 vezes',ok:s=>s.races>=50},
+ {id:'td10',n:'Destruidor',d:'Faça 10 takedowns',ok:s=>s.td>=10},
+ {id:'td100',n:'Terror da pista',d:'Faça 100 takedowns',ok:s=>s.td>=100},
+ {id:'br10',n:'Acrobata',d:'Faça 10 barrel rolls',ok:s=>s.br>=10},
+ {id:'km100',n:'Estradeiro',d:'Percorra 100 km',ok:s=>s.km>=100},
+ {id:'online1',n:'Desafiante',d:'Termine um desafio online',ok:s=>s.onRaces>=1},
+ {id:'online5',n:'Rei do desafio',d:'Vença 5 desafios online',ok:s=>s.onWins>=5},
+ {id:'elim',n:'Último de pé',d:'Vença uma Eliminação',ok:s=>s.elimWins>=1},
+ {id:'gold',n:'Contra o tempo',d:'Ganhe ouro no Contra o relógio',ok:s=>s.ttGold>=1},
+ {id:'escape',n:'Fugitivo',d:'Escape da polícia',ok:s=>s.escapes>=1},
+ {id:'moto',n:'Duas rodas',d:'Termine 5 corridas de moto',ok:s=>s.motoRaces>=5},
+ {id:'adega',n:'Piloto da Adega',d:'Corra com um veículo da Adega',ok:s=>s.adegaRaces>=1},
+ {id:'lvl5',n:'Promessa',d:'Chegue ao nível 5',ok:(s,p)=>p.lvl>=5},
+ {id:'lvl10',n:'Veterano',d:'Chegue ao nível 10',ok:(s,p)=>p.lvl>=10}];
+function recordRace(r){
+ const s=PF.st,td=RS.td||0,br=RS.br||0,nm=RS.nm||0,air=RS.air||0;
+ s.races++;if(r.win)s.wins++;if(r.pod)s.pod++;s.td+=td;s.br+=br;s.air+=air;s.nm+=nm;s.km=+(s.km+Math.max(0,(P.prog||0)*sd/1000)).toFixed(2);s.secs+=Math.round(r.time||0);
+ if(r.online){s.onRaces++;if(r.win)s.onWins++;}
+ if(r.type==='elim'&&r.win)s.elimWins++;if(r.type==='time'&&r.pos===1)s.ttGold++;if(r.type==='police'){if(r.win)s.escapes++;else s.busted++;}
+ const C=CARS[r.car];if(C&&C.moto)s.motoRaces++;if(C&&C.adega)s.adegaRaces++;
+ let xp=(r.done?50:20)+(r.win?150:r.pod?80:Math.max(0,40-(r.pos||6)*5))+td*15+br*10+nm*5+air*5+(r.online?30:0);xp=Math.round(xp);
+ const lv0=PF.lvl,up=addXP(xp);
+ PF.hist.unshift({d:Date.now(),m:r.type,o:r.online?1:0,t:r.track,c:r.car,l:r.lbl,tm:r.time?+(+r.time).toFixed(2):0,x:xp});PF.hist=PF.hist.slice(0,30);
+ const news=ACH.filter(a=>!PF.ach[a.id]&&a.ok(s,PF));news.forEach(a=>{PF.ach[a.id]=Date.now();});
+ savePF();salvarPerfilNuvem();
+ const pct=Math.round(PF.xp/xpNeed(PF.lvl)*100);
+ $('rXP').innerHTML=`<div class="xpline"><b>+${xp} XP</b><span>Nível ${PF.lvl}</span><i class="xpbar"><u style="width:${pct}%"></u></i></div>`+
+  (up?`<p class="lvup">SUBIU PARA O NÍVEL ${PF.lvl}!</p>`:'')+news.map(a=>`<p class="achnew">🏆 Conquista: <b>${a.n}</b> · ${a.d}</p>`).join('');
+ return{xp,up,news,lv0};}
+// ---- nuvem: guarda o perfil na conta da Adega ----
+let pfLoaded=false,pfSaveT=0;
+function mergePF(a,b){if(!b||typeof b!=='object'||!b.st)return a;const sa=a.st.races||0,sb=b.st.races||0;const base=sb>sa?Object.assign(newPF(),b):a;base.st=Object.assign(newPF().st,base.st);
+ base.ach=Object.assign({},b.ach||{},a.ach||{});if(!Array.isArray(base.hist))base.hist=[];return base;}
+async function carregarPerfilNuvem(){const c=contaAdega();if(!c||pfLoaded)return;pfLoaded=true;
+ try{const d=await rpc('nitro_carregar_perfil',{p_id:c.id,p_token:c.token});if(d&&typeof d==='object'){PF=mergePF(PF,d);savePF();}salvarPerfilNuvem(true);}catch(e){}}
+function salvarPerfilNuvem(now){const c=contaAdega();if(!c)return;clearTimeout(pfSaveT);pfSaveT=setTimeout(()=>{rpc('nitro_salvar_perfil',{p_id:c.id,p_token:c.token,p_dados:PF}).catch(()=>{});},now?0:1500);}
+// ---- tela de perfil ----
+const fmtDur=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return h?`${h}h ${m}min`:`${m}min`;};
+const fmtDia=t=>{const d=new Date(t);return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});};
+function renderPerfil(){const c=contaAdega(),s=PF.st,pct=Math.round(PF.xp/xpNeed(PF.lvl)*100);
+ $('pfNome').textContent=c?c.apelido:(LS.get('nr_name')||'Piloto');
+ $('pfNivel').innerHTML=`<span class="lvbadge">${PF.lvl}</span><div style="flex:1"><b>Nível ${PF.lvl}</b><i class="xpbar"><u style="width:${pct}%"></u></i><small>${PF.xp} de ${xpNeed(PF.lvl)} XP para o nível ${PF.lvl+1}</small></div>`;
+ $('pfConta').textContent=c?'Seu perfil fica salvo na conta da Adega e aparece em qualquer aparelho.':'Sem conta, o perfil fica só neste aparelho. Entre com a conta da Adega para guardar.';
+ const tiles=[['Corridas',s.races],['Vitórias',s.wins],['Pódios',s.pod],['Taxa de vitória',s.races?Math.round(s.wins/s.races*100)+'%':'—'],['Takedowns',s.td],['Barrel rolls',s.br],['Distância',s.km.toFixed(1)+' km'],['Tempo correndo',fmtDur(s.secs)],
+  ['Desafios online',s.onRaces],['Vitórias online',s.onWins],['Fugas da polícia',s.escapes],['Ouros no relógio',s.ttGold]];
+ $('pfStats').innerHTML=tiles.map(([a,b])=>`<div class="tile"><b>${b}</b><span>${a}</span></div>`).join('');
+ $('pfBest').innerHTML=TRACKS.map((t,i)=>{const b=+LS.get(bestKey(i));return `<tr><td>${t.name}</td><td>${b?fmt(b):'—'}</td><td><small>${b?escapeHTML(LS.get('nr_bestcar_'+i)||''):''}</small></td></tr>`;}).join('');
+ const got=ACH.filter(a=>PF.ach[a.id]).length;$('pfAchN').textContent=`${got} de ${ACH.length}`;
+ $('pfAch').innerHTML=ACH.map(a=>`<div class="ach${PF.ach[a.id]?' on':''}"><b>${PF.ach[a.id]?'🏆':'🔒'} ${a.n}</b><span>${a.d}</span></div>`).join('');
+ $('pfHist').innerHTML=PF.hist.length?PF.hist.slice(0,15).map(h=>`<tr><td><small>${fmtDia(h.d)}</small></td><td>${MODE_N[h.m]||'Corrida'}${h.o?' online':''}</td><td>${TRACKS[h.t]?TRACKS[h.t].name:''}</td><td>${escapeHTML(h.l||'')}</td><td>${h.tm?fmt(h.tm):''}</td><td><small>+${h.x} XP</small></td></tr>`).join(''):'<tr><td>Nenhuma corrida ainda. Bora acelerar!</td></tr>';}
+$('mPerfil').onclick=()=>{show('perfil');renderPerfil();carregarPerfilNuvem().then(()=>{if(!$('perfil').classList.contains('hid'))renderPerfil();});};
+const mpLabel=()=>{$('mPerfil').textContent='Perfil · Nível '+PF.lvl;};mpLabel();
+setTimeout(()=>carregarPerfilNuvem().then(mpLabel),2500);
+
 
 // ================= LOOP =================
 const CAMS=[{n:'Perto',d:5.6,h:1.95,ah:7,ay:0.95,lag:22,yaw:16,drift:0.45,lean:1.6,roll:0.025,fov:70},
