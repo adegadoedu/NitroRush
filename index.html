@@ -229,7 +229,7 @@ h1.sm{font-size:clamp(32px,7vw,54px);margin-bottom:12px}
     O carro se alinha sozinho com a pista quando você solta a direção. A assistência de curva tira a velocidade sozinha antes das curvas fechadas (desligue no menu para correr sem ajuda). Batidas fortes no muro ou em carros destruídos arrebentam o seu carro.<br>No ar, segure <kbd>←</kbd> ou <kbd>→</kbd> para um <b>barrel roll</b> (ele se completa sozinho).<br>
     Bata em um rival por trás em alta velocidade para um <b>takedown</b>. Drift, saltos e ultrapassagens enchem o nitro.</div>
     <p class="cred">Modelo 3D do carro: "Car Concept" de Eric Chadwick / Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/" style="color:#fff">CC BY 4.0</a> (otimizado, recolorido e sem logotipos). Rochas, penhascos, árvores e samambaias: Poly Haven (CC0), via repositório de assets do Babylon.js. Iluminação HDRI: Poly Haven via pmndrs/assets (CC0).</p>
-    <p class="cred" id="verTxt">Versão 16/12/2026 13h40 · drift no estilo Asphalt: freie enquanto vira (botão DRIFT removido)</p>
+    <p class="cred" id="verTxt">Versão 16/12/2026 13h50 · rodas dos carros girando no sentido certo; drift no estilo Asphalt</p>
     <button class="go" id="mHelpClose">ENTENDI</button>
   </div></div>
 </div>
@@ -1650,7 +1650,7 @@ function sync(o,heading,roll,pitch,spin,dt){
   m.pv.rotation.set(pitch-(o.wl||0),0,roll+o.vb*0.3+m.lean);m.rider.position.x=-m.lean*0.16;m.rider.rotation.z=m.lean*0.22;m.rider.position.y=-Math.abs(m.lean)*0.04;
   qX.setFromAxisAngle(AX,spin*dt/0.31);m.wheels.forEach(w=>{w.node.quaternion.premultiply(qX);if(w.front)w.wrap.rotation.y=-(o.steer||0)*0.12;});}
  else m.pv.rotation.set(pitch,0,roll+o.vb);
- if(m.moto){}else if(m.real){qX.setFromAxisAngle(AX,spin*dt/0.38);m.wheels.forEach(w=>{w.node.quaternion.premultiply(qX);if(w.front)w.wrap.rotation.y=-(o.steer||0)*0.4;});}else m.wheels.forEach(w=>w.rotation.x+=spin*dt/0.46);
+ if(m.moto){}else if(m.real){qX.setFromAxisAngle(AX,-spin*dt/0.38);m.wheels.forEach(w=>{w.node.quaternion.premultiply(qX);if(w.front)w.wrap.rotation.y=-(o.steer||0)*0.4;});}else m.wheels.forEach(w=>w.rotation.x+=spin*dt/0.46);
  const h=o.y-(o.gy||0);m.sh.position.set(o.pos.x,(o.gy||0)+0.08,o.pos.z);m.sh.rotation.set(-Math.PI/2,0,heading);m.sh.scale.setScalar(1/(1+h*0.08));}
 
 function showResults(){
