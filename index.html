@@ -45,7 +45,7 @@ button{font-family:inherit}
 </style>
 <div id="fx"></div>
 <button id="mute">Som: ligado</button><button id="camb">Câmera: Perto</button><button id="avisoVersao" type="button" style="display:none"></button><div id="netb" role="status"></div><div id="qct" aria-live="polite"></div><button id="qcb" type="button" aria-label="Mensagens rápidas">Msg</button><div id="qcp" aria-label="Mensagens rápidas"></div><button id="pzb" aria-label="Pausar ou sair da corrida">II Pausa</button>
-<div id="pzp"><div class="pzbox"><div class="pzt" id="pzT">PAUSA</div><button class="go" id="pzGo">CONTINUAR</button><button class="go alt" id="pzQuit">SAIR DA CORRIDA</button><div class="pzh" id="pzH"></div></div></div>
+<div id="pzp"><div class="pzbox"><div class="pzt" id="pzT">PAUSA</div><button class="go" id="pzGo">CONTINUAR</button><button class="go alt" id="pzQuit">SAIR DA CORRIDA</button><button class="pill" id="pzLab" type="button">Ajustar direção</button><div class="pzh" id="pzH"></div><div id="pzLabHome" class="set"></div></div></div><div id="labBox" class="set" style="display:none"></div>
 <div id="hud">
   <div class="pn" id="tl"><div id="pos" class="big">6<small>/6</small></div><div id="lap">Volta 1/3</div><div id="time">0:00.00</div><div id="best"></div><div id="netq"></div></div>
   <canvas id="mm" width="280" height="280"></canvas>
@@ -70,8 +70,6 @@ button{font-family:inherit}
 #bN{right:calc(22px + env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));width:108px;height:108px;font-size:19px!important;background:rgba(24,216,255,.35)!important}
 #bN.on{background:rgba(24,216,255,.9)!important;color:#140c2e}
 #bB{right:calc(142px + env(safe-area-inset-right,0px));bottom:calc(26px + env(safe-area-inset-bottom,0px));width:86px;height:86px}
-#bX{right:calc(58px + env(safe-area-inset-right,0px));bottom:calc(142px + env(safe-area-inset-bottom,0px));width:74px;height:74px;font-size:13px!important;background:rgba(255,61,127,.35)!important}
-#bX.on{background:rgba(255,61,127,.9)!important}
 #rotate{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;text-align:center;background:#140c2e;color:#fff;font:700 20px Barlow;padding:30px}
 body.racing #rotate{display:none}
 @media (orientation:portrait) and (pointer:coarse){body.racing #rotate{display:flex}}
@@ -120,6 +118,7 @@ body.touchui .mkeys{visibility:hidden}
 @media (max-width:1000px){.mtop{flex-direction:column;align-items:flex-start}.mright{justify-content:flex-start}}
 @media (max-width:760px){.mtiles{grid-template-columns:repeat(2,minmax(0,1fr));bottom:calc(44px + env(safe-area-inset-bottom,0px))}.mtile{min-height:70px;padding:10px 14px}.mtile b{font-size:19px}.mtile em{font-size:12px}.mlogo h1{font-size:30px}.mlogo img{width:40px;height:40px}}
 @media (max-height:460px){.mtiles{grid-template-columns:repeat(4,minmax(0,1fr));bottom:calc(30px + env(safe-area-inset-bottom,0px))}.mtile{min-height:62px;padding:8px 12px}.mtile b{font-size:17px}.mtile em{display:none}.mfoot{bottom:6px;font-size:12px}.mlogo h1{font-size:28px}}
+#pzp .pzbox{max-height:92vh;overflow:auto;padding:10px}#pzLabHome{max-width:560px;width:92vw;padding:14px;background:rgba(14,8,40,.9);border-radius:16px}#pzLabHome:empty{display:none}#labBox{text-align:left}
 .pzh{color:#fff;opacity:.75;font-size:14px}
 .pzbox{display:flex;flex-direction:column;gap:12px;align-items:center}.pzt{font:italic 44px 'Russo One',sans-serif;color:#fff;text-shadow:0 0 18px #18d8ff}
 #mApk{text-decoration:none;display:none}
@@ -229,7 +228,7 @@ h1.sm{font-size:clamp(32px,7vw,54px);margin-bottom:12px}
     O carro se alinha sozinho com a pista quando você solta a direção. A assistência de curva tira a velocidade sozinha antes das curvas fechadas (desligue no menu para correr sem ajuda). Batidas fortes no muro ou em carros destruídos arrebentam o seu carro.<br>No ar, segure <kbd>←</kbd> ou <kbd>→</kbd> para um <b>barrel roll</b> (ele se completa sozinho).<br>
     Bata em um rival por trás em alta velocidade para um <b>takedown</b>. Drift, saltos e ultrapassagens enchem o nitro.</div>
     <p class="cred">Modelo 3D do carro: "Car Concept" de Eric Chadwick / Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/" style="color:#fff">CC BY 4.0</a> (otimizado, recolorido e sem logotipos). Rochas, penhascos, árvores e samambaias: Poly Haven (CC0), via repositório de assets do Babylon.js. Iluminação HDRI: Poly Haven via pmndrs/assets (CC0).</p>
-    <p class="cred" id="verTxt">Versão 16/12/2026 14h15 · direção mais leve e rápida; rodas corrigidas</p>
+    <p class="cred" id="verTxt">Versão 16/12/2026 15h00 · direção refeita num modelo único e laboratório de direção para ajustar do seu jeito</p>
     <button class="go" id="mHelpClose">ENTENDI</button>
   </div></div>
 </div>
@@ -289,7 +288,9 @@ h1.sm{font-size:clamp(32px,7vw,54px);margin-bottom:12px}
     <p class="hint">Quanto o dedo precisa arrastar para virar tudo. Menor deixa o volante mais sensível.</p>
     <label class="chk"><input type="checkbox" id="cTilt"> Inclinar o celular para virar</label>
     <p class="hint" id="tiltMsg">O volante na tela continua funcionando junto. A posição em que você segura o celular na largada vira o "reto".</p>
-    <div class="pills"><button id="qual" class="pill">Gráficos: Alto</button> <button id="asst" class="pill">Assistência de curva: Ligada</button> <button id="hand" class="pill">Direção: Asphalt</button></div>
+    <button class="go" id="labBtn" type="button" style="margin-top:10px">LABORATÓRIO DE DIREÇÃO</button>
+    <div id="labHome"></div>
+    <div class="pills"><button id="qual" class="pill">Gráficos: Alto</button> <button id="asst" class="pill">Assistência de curva: Ligada</button></div>
   </div>
 </div></div>
 <div class="ov hid" id="perfil"><div class="box">
@@ -334,6 +335,22 @@ h1.sm{font-size:clamp(32px,7vw,54px);margin-bottom:12px}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 
 <script type="module">
+/* =====================================================================
+   NITRO RUSH · mapa do código (procure pelos títulos "// ===== NOME =====")
+   AUDIO ............ sons do motor, nitro, batidas
+   RENDERER ......... three.js, luz, sombras, pós-processamento (bloom, desfoque do menu)
+   TRACK ............ pistas, relevo, túneis, pontes, VMAX (velocidade segura em cada curva)
+   CARS / MOTOS ..... lista de veículos, modelos 3D, kits visuais, veículos da Adega, viaturas
+   MODOS DE JOGO .... corrida, eliminação, contra o relógio, perseguição
+   GAME STATE ....... largada, física do jogador (updatePlayer), IA, colisões, resultados
+   NAVIGATION ....... telas, carreira, garagem
+   ONLINE ........... desafio 1x1 por WebRTC (protocolo 2: validação, ping, reconexão)
+   LABORATÓRIO ...... TUNE: todos os números da direção num lugar só
+   RANKING / PERFIL . Supabase da Adega, XP, conquistas, histórico
+   MENU (CINEMA) .... cena do carro na tela inicial
+   LOOP ............. quadro a quadro: física em passos fixos, câmera, HUD
+   Testes automáticos: testes/rodar.py (rodar antes de cada entrega)
+   ===================================================================== */
 import * as THREE from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
@@ -523,7 +540,7 @@ function scatterNear(n,o1,o2,fn){let c=0,tries=0;while(c<n&&tries<n*40){tries++;
 function inst(geo,mat,n){const m=new THREE.InstancedMesh(geo,mat,n);world.add(m);return m;}
 function terrainNoise(x,z){return 0.5*(Math.sin(x*0.0041+1.3)*Math.sin(z*0.0037+0.4)+1)+0.35*Math.sin(x*0.011+z*0.006)*Math.cos(z*0.0093-x*0.004)+0.15*Math.sin(x*0.031)*Math.sin(z*0.027);}
 
-const VMAXR=new Float32Array(N),VMAX=new Float32Array(N),TF=new Float32Array(N),TFs=new Float32Array(N),BF=new Uint8Array(N),CRS=new Uint8Array(N);
+const VMAX=new Float32Array(N),TF=new Float32Array(N),TFs=new Float32Array(N),BF=new Uint8Array(N),CRS=new Uint8Array(N);
 let tunRanges=[],baseLight={dl:1,hemi:1};
 function sweep(profile,from,to,mat,vLen,opts={}){
  const np=profile.length,ul=[0];for(let j=1;j<np;j++)ul.push(ul[j-1]+Math.hypot(profile[j][0]-profile[j-1][0],profile[j][1]-profile[j-1][1]));
@@ -561,8 +578,7 @@ function buildTrack(ti){
  for(let i=0;i<N;i++)SL[i]=(EY[(i+1)%N]-EY[(i-1+N)%N])/(2*sd);
  {const vm=new Float32Array(N);for(let i=0;i<N;i++){const c=Math.abs(wrap(head(i+6)-head(i-6)))/(12*sd);vm[i]=c>0?Math.max(34,Math.sqrt(88/c)):200;}
   const LA=Math.round(70/sd);for(let i=0;i<N;i++){let m=200;for(let k=0;k<LA;k+=2)m=Math.min(m,vm[(i+k)%N]+k*sd*0.25);VMAX[i]=m;}
-  for(let i=0;i<N;i++){const c=Math.abs(wrap(head(i+6)-head(i-6)))/(12*sd);VMAXR[i]=c>0?Math.min(200,Math.sqrt(9.81*2.0/c)):200;}
-  for(let p=0;p<2;p++)for(let i=N-1;i>=0;i--){const j=(i+1)%N;VMAXR[i]=Math.min(VMAXR[i],Math.sqrt(VMAXR[j]*VMAXR[j]+2*19*sd));}}
+}
  // theme
  sky.material.uniforms.top.value.setHex(T.top);sky.material.uniforms.hi.value.setHex(T.hi);sky.material.uniforms.mid.value.setHex(T.hor);
  scene.fog.color.setHex(T.hor);scene.fog.near=T.fog[0];scene.fog.far=T.fog[1];
@@ -1366,7 +1382,6 @@ document.querySelectorAll('[data-to]').forEach(b=>b.onclick=()=>show(b.dataset.t
 $('mQuick').onclick=()=>{mode='quick';show('quick');};
 $('mCareer').onclick=()=>{mode='career';show('career');};
 $('go').onclick=()=>{mode='quick';laps=lapsFor(rType);aiFactor=1;curEvent=-1;if(lockedV(carSel))carSel=0;setup();};
-let handling=LS.get('nr_handling2')||'arcade';const hLabel=()=>{$('hand').textContent='Direção: '+(handling==='real'?'Realista':'Asphalt');};hLabel();$('hand').onclick=()=>{handling=handling==='real'?'arcade':'real';LS.set('nr_handling2',handling);hLabel();};
 let assistOn=LS.get('nr_assist')!=='0';const aLabel=()=>{$('asst').textContent='Assistência de curva: '+(assistOn?'Ligada':'Desligada');};aLabel();$('asst').onclick=()=>{assistOn=!assistOn;LS.set('nr_assist',assistOn?'1':'0');aLabel();};
 const qLabel=()=>{$('qual').textContent='Gráficos: '+(quality==='alto'?'Alto (brilho e sombras)':'Médio (mais leve)');};qLabel();
 $('qual').onclick=()=>{quality=quality==='alto'?'medio':'alto';LS.set('nr_q',quality);qLabel();applyQuality();};
@@ -1484,7 +1499,7 @@ function updatePlayer(dt){
  const C=P.C,racing=state==='race'&&!P.finished&&!(P.crash>0);
  const kb=(keys.R?1:0)-(keys.L?1:0),analog=touchSteer!==null||(tiltOn&&tiltSteer!==null&&kb===0);let st=racing?(touchSteer!==null?touchSteer:kb!==0?kb:(tiltOn&&tiltSteer!==null?tiltSteer:0)):0;
  if(P.finished){const t=tan[P.idx];const lat=(P.pos.x-pts[P.idx].x)*rgt[P.idx].x+(P.pos.z-pts[P.idx].z)*rgt[P.idx].z;const want=wrap(Math.atan2(t.x,t.z)+lat*0.03-P.heading);st=cl(-want*3,-1,1);}
-  P.steer+=(st-P.steer)*Math.min(1,dt*(analog?(handling==='real'?30:16):handling==='real'?(st===0?10:(Math.sign(st)!==Math.sign(P.steer)?12:6.5)):(st===0?16:(Math.sign(st)!==Math.sign(P.steer)?22:15))));
+  P.steer+=(st-P.steer)*Math.min(1,dt*(analog?Math.max(TUNE.entrada,TUNE.retorno):(st===0?TUNE.retorno:(Math.sign(st)!==Math.sign(P.steer)?TUNE.entrada*1.45:TUNE.entrada))));
  const brake=racing&&keys.B,driftStart=brake&&Math.abs(st)>0.3&&!P.drift;
  const nitroOn=racing&&keys.N&&P.nitro>0.01;
  if(nitroOn&&!P.nitroOn)S.whoosh();
@@ -1495,34 +1510,13 @@ function updatePlayer(dt){
  if(P.crash>0){P.crash-=dt;P.speed*=Math.exp(-1.4*dt);P.heading+=P.crashSpin*dt*(P.air?1:0.35);P.crashSpin*=Math.exp(-1.2*dt);if(P.air)P.roll+=P.crashSpin*0.9*dt;else P.roll*=Math.exp(-6*dt);P.drift=false;
   if(Math.random()<0.4)puff(P.pos.x,P.y,P.pos.z,0x555555);if(P.crash<=0)respawnP();}
  else if(state==='race'){
-  if(!P.air&&handling==='real'){
-   if(driftStart&&P.speed>22){P.drift=true;P.dd=Math.sign(st);}
-   if(P.drift&&(Math.sign(st)!==P.dd||P.speed<15||(st===0&&Math.abs(wrap(P.va-P.heading))<0.12)))P.drift=false;
-   const top=P.finished?40:C.top+(nitroOn?32:0),m=1300,Iz=1750,a=1.25,b=1.45,L=a+b,hcg=0.45,g9=9.81;
-   let vx=Math.max(0,P.speed*Math.cos(P.va-P.heading)),vy=P.speed*Math.sin(P.va-P.heading),r=P.r||0;
-   P.assist=0;let axd=0;
-   if(assistOn&&!P.finished&&!P.drift){const vt=lerpArr(VMAXR,P.idx)*1.03;if(vx>vt){P.assist=Math.min(1,(vx-vt)/8);axd=-Math.min(24,(vx-vt)*3);}}
-   if(brake)axd=Math.min(axd,P.drift?-6:-27);
-   else if(P.assist<=0.05){axd=C.acc*Math.max(0,1-vx/top)*(nitroOn?2.4:1);if(vx>top)axd=-(vx-top)*0.9;}
-   if(P.drift)P.nitro=Math.min(1,P.nitro+dt*0.2);
-   const mu=1.45+0.1*C.hand+Math.min(0.6,vx*0.0075);
-   const Fzf=Math.max(0,m*g9*b/L-m*axd*hcg/L),Fzr=Math.max(0,m*g9*a/L+m*axd*hcg/L);
-   const dmax=(0.55/(1+vx/22)+0.035)*steerMul,delta=-P.steer*dmax,vxs=Math.max(vx,2.5);
-   const af=Math.atan2(vy+a*r,vxs)-delta,ar=Math.atan2(vy-b*r,vxs);
-   const used=Math.min(0.9,Math.abs(axd)/(mu*g9));const latF=Math.sqrt(1-used*used);
-   const Fyf=-mu*Fzf*Math.tanh(af*8)*(axd<0?latF:1),Fyr=-mu*(P.drift?0.5:1)*Fzr*Math.tanh(ar*8)*(axd>0?latF:1);
-   const Fx=cl(m*axd,-mu*m*g9,mu*m*g9*0.7);
-   vx+=(Fx/m-Fyf*Math.sin(delta)/m+vy*r)*dt;vy+=((Fyf*Math.cos(delta)+Fyr)/m-vx*r)*dt;r+=((a*Fyf*Math.cos(delta)-b*Fyr)/Iz)*dt;
-   if(vx<5){const rk=vx*Math.tan(delta)/L;r+=(rk-r)*Math.min(1,dt*12);vy*=Math.exp(-8*dt);}
-   if(!P.drift){const beta=Math.atan2(vy,Math.max(vx,1));if(Math.abs(beta)>0.12){vy*=Math.exp(-3*dt);r*=Math.exp(-2*dt);}}
-   if(st===0&&!P.drift&&vx>8)r+=(wrap(aim-P.heading)*1.2-r)*Math.min(1,dt*1.5);
-   vx=Math.max(0,vx);P.r=r;P.heading+=r*dt;P.speed=Math.hypot(vx,vy);P.va=P.heading+Math.atan2(vy,Math.max(vx,0.01));
-  }else if(!P.air){
+  if(!P.air){
+   // ---- DIREÇÃO (modelo único, estilo Asphalt). Todos os números vêm de TUNE (laboratório de direção) ----
    if(driftStart&&P.speed>25){P.drift=true;P.dd=Math.sign(st);}
    if(P.drift&&(Math.sign(st)!==P.dd||P.speed<20))P.drift=false;
    const top=P.finished?40:C.top+(nitroOn?32:0);
    P.assist=0;
-   if(assistOn&&!P.finished){const fwd=((P.idx+Math.round(P.speed*0.35/sd))%N+N)%N;const vt=Math.min(lerpArr(VMAX,P.idx),lerpArr(VMAX,fwd))*1.2+(P.drift?6:0);
+   if(assistOn&&!P.finished){const fwd=((P.idx+Math.round(P.speed*0.35/sd))%N+N)%N;const vt=Math.min(lerpArr(VMAX,P.idx),lerpArr(VMAX,fwd))*TUNE.assist+(P.drift?6:0);
     if(P.speed>vt){P.assist=Math.min(1,(P.speed-vt)/12);P.speed-=Math.min(38,(P.speed-vt)*2.5)*dt;}}
    if(brake&&!P.drift)P.speed-=62*dt;
    else if(brake&&P.drift)P.speed-=10*dt;
@@ -1530,10 +1524,10 @@ function updatePlayer(dt){
    else{P.speed+=C.acc*Math.max(0,1-P.speed/top)*dt*(nitroOn?2.4:1);if(P.speed>top)P.speed-=(P.speed-top)*0.9*dt;}
    if(P.drift){P.speed-=3*dt;P.nitro=Math.min(1,P.nitro+dt*0.2);}
    P.speed=Math.max(0,P.speed);
-   const yaw=P.steer*C.hand*steerMul*Math.min(2.5,118/Math.max(P.speed,1))*Math.min(1,P.speed/6)*(P.drift?1.45:1)*(brake&&!P.drift?1.1:1);
+   const yaw=P.steer*C.hand*steerMul*Math.min(TUNE.giroMax,TUNE.giro/Math.max(P.speed,1))*Math.min(1,P.speed/6)*(P.drift?TUNE.driftGiro:1)*(brake&&!P.drift?1.1:1);
    P.heading-=yaw*dt;
-   if(!P.drift&&P.speed>8)P.heading+=wrap(aim-P.heading)*Math.min(1,(st===0?2.6:(edge>0.6&&Math.sign(P.steer)===-Math.sign(plat)*-1?0.5:0))*dt);
-   const grip=P.drift?3:34;let diff=wrap(P.heading-P.va);const slip=P.drift?0.6:0.16;
+   if(!P.drift&&P.speed>8)P.heading+=wrap(aim-P.heading)*Math.min(1,(st===0?TUNE.alinha:(edge>0.6&&Math.sign(P.steer)===-Math.sign(plat)*-1?0.5:0))*dt);
+   const grip=P.drift?3:TUNE.aderencia;let diff=wrap(P.heading-P.va);const slip=P.drift?TUNE.driftSlide:0.16*34/TUNE.aderencia;
    if(Math.abs(diff)>slip){P.va=P.heading-Math.sign(diff)*slip;diff=wrap(P.heading-P.va);}
    P.va+=diff*Math.min(1,grip*dt);
   }else{
@@ -1587,7 +1581,7 @@ function updateAI(dt){
    const f0=((a.s%N)+N)%N;a.hitT=(a.hitT||0)-dt;a.nT=(a.nT||0)-dt;
    if(a.wreck>0){a.wreck-=dt;a.speed*=Math.exp(-2.5*dt);a.spin+=dt*9;if(a.wreck<=0){a.spin=0;a.speed=Math.max(a.speed,25);if(a.cop)copRespawn(a);}}
    else if(a.cop)copAI(a,dt,f0);
-   else{const gap=(P.prog-a.s)*sd;const tgt=Math.min((a.fin?45:a.base)*(1+cl(gap/1500,-0.1,0.14)),lerpArr(handling==='real'?VMAXR:VMAX,f0)*(handling==='real'?0.96+0.06*aiFactor:0.9+0.1*aiFactor));a.speed+=cl(tgt-a.speed,-40*dt,30*dt);
+   else{const gap=(P.prog-a.s)*sd;const tgt=Math.min((a.fin?45:a.base)*(1+cl(gap/1500,-0.1,0.14)),lerpArr(VMAX,f0)*(0.9+0.1*aiFactor));a.speed+=cl(tgt-a.speed,-40*dt,30*dt);
     if(Math.random()<dt*0.25)a.latT=(Math.random()*2-1)*(HALF-3);}
   }
   a.s+=a.speed*dt/sd;
@@ -1911,6 +1905,32 @@ if(CapApp)CapApp.addListener('backButton',()=>{
  if(state==='race'||state==='countdown'){setPaused($('pzp').style.display!=='flex');return;}
  const open=OVS.find(o=>!$(o).classList.contains('hid'));
  if(open==='res')$('rNext').click();else if(open&&open!=='menu')show('menu');else CapApp.exitApp();});
+// ================= LABORATÓRIO DE DIREÇÃO (ajuste fino do controle, salvo no aparelho) =================
+const TUNE_DEF=[
+ {k:'giro',n:'Giro em alta velocidade',d:'Quanto o carro vira a 200 km/h ou mais.',min:60,max:220,step:2,def:118},
+ {k:'giroMax',n:'Giro em baixa velocidade',d:'Quanto o carro vira devagar, nas largadas e depois de bater.',min:1.2,max:4,step:0.1,def:2.5},
+ {k:'entrada',n:'Resposta do volante',d:'Rapidez com que a direção entra quando você aperta.',min:4,max:40,step:1,def:15},
+ {k:'retorno',n:'Retorno ao soltar',d:'Rapidez com que a direção volta ao centro.',min:4,max:40,step:1,def:16},
+ {k:'alinha',n:'Alinhamento automático',d:'Força com que o carro se endireita na pista quando você solta.',min:0,max:6,step:0.2,def:2.6},
+ {k:'aderencia',n:'Aderência',d:'Mais alto: o carro vai para onde aponta. Mais baixo: escorrega mais nas curvas.',min:8,max:60,step:1,def:34},
+ {k:'driftGiro',n:'Força do drift',d:'Quanto o carro gira a mais durante o drift.',min:1,max:2.4,step:0.05,def:1.45},
+ {k:'driftSlide',n:'Deslize no drift',d:'Quanto a traseira escorrega de lado no drift.',min:0.2,max:1.1,step:0.05,def:0.6},
+ {k:'assist',n:'Velocidade na curva com assistência',d:'Mais alto: a assistência freia menos antes das curvas.',min:0.9,max:1.7,step:0.05,def:1.2}];
+const TUNE={};TUNE_DEF.forEach(t=>TUNE[t.k]=t.def);
+try{const sv=JSON.parse(LS.get('nr_tune')||'null');if(sv)TUNE_DEF.forEach(t=>{const v=+sv[t.k];if(isFinite(v))TUNE[t.k]=cl(v,t.min,t.max);});}catch(e){}
+const saveTune=()=>LS.set('nr_tune',JSON.stringify(TUNE));
+const tuneFmt=(t,v)=>t.step<1?(+v).toFixed(t.step<0.1?2:1):String(Math.round(v));
+function renderLab(){const box=$('labBox');
+ box.innerHTML=`<h2 class="big" style="font-size:26px;margin:4px 0">LABORATÓRIO DE DIREÇÃO</h2><p class="hint">Ajuste e sinta na hora: as mudanças valem imediatamente, até no meio da corrida pausada. Quando achar o ponto certo, toque em "Copiar configuração" e me mande o texto.</p>`+
+  TUNE_DEF.map(t=>`<label for="tn_${t.k}">${t.n} <b id="tv_${t.k}">${tuneFmt(t,TUNE[t.k])}</b>${TUNE[t.k]!==t.def?' <small style="opacity:.6">(padrão '+tuneFmt(t,t.def)+')</small>':''}</label><input type="range" id="tn_${t.k}" min="${t.min}" max="${t.max}" step="${t.step}" value="${TUNE[t.k]}"><p class="hint">${t.d}</p>`).join('')+
+  `<div class="pills"><button class="pill" id="labCopy" type="button">Copiar configuração</button> <button class="pill" id="labReset" type="button">Restaurar padrão</button></div><p class="hint" id="labMsg"></p>`;
+ TUNE_DEF.forEach(t=>{const i=$('tn_'+t.k);i.oninput=()=>{TUNE[t.k]=cl(+i.value,t.min,t.max);$('tv_'+t.k).textContent=tuneFmt(t,TUNE[t.k]);saveTune();};});
+ $('labReset').onclick=()=>{TUNE_DEF.forEach(t=>TUNE[t.k]=t.def);saveTune();renderLab();};
+ $('labCopy').onclick=()=>{const txt='NR-DIRECAO '+JSON.stringify(TUNE);try{navigator.clipboard.writeText(txt).then(()=>{$('labMsg').textContent='Copiado! Cole aqui na conversa: '+txt;}).catch(()=>{$('labMsg').textContent=txt;});}catch(e){$('labMsg').textContent=txt;}};}
+function placeLab(where){const box=$('labBox');where.appendChild(box);renderLab();box.style.display='';}
+$('labBtn').onclick=()=>{placeLab($('labHome'));};
+$('pzLab').onclick=e=>{e.currentTarget.blur();const box=$('labBox');if(box.parentNode===$('pzLabHome')&&box.style.display!=='none'){box.style.display='none';return;}placeLab($('pzLabHome'));};
+
 // ================= AJUSTES =================
 let steerMul=+(LS.get('nr_steer')||1)||1,wheelR=+(LS.get('nr_wheel')||50)||50,tiltOn=LS.get('nr_tilt')==='1',tiltSteer=null,tiltBase=null;
 function setLabels(){$('vSteer').textContent=Math.round(steerMul*100)+'%';$('vWheel').textContent=wheelR+' px';$('sSteer').value=steerMul;$('sWheel').value=wheelR;$('cTilt').checked=tiltOn;}
