@@ -228,7 +228,7 @@ h1.sm{font-size:clamp(32px,7vw,54px);margin-bottom:12px}
     O carro se alinha sozinho com a pista quando você solta a direção. A assistência de curva tira a velocidade sozinha antes das curvas fechadas (desligue no menu para correr sem ajuda). Batidas fortes no muro ou em carros destruídos arrebentam o seu carro.<br>No ar, segure <kbd>←</kbd> ou <kbd>→</kbd> para um <b>barrel roll</b> (ele se completa sozinho).<br>
     Bata em um rival por trás em alta velocidade para um <b>takedown</b>. Drift, saltos e ultrapassagens enchem o nitro.</div>
     <p class="cred">Modelo 3D do carro: "Car Concept" de Eric Chadwick / Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/" style="color:#fff">CC BY 4.0</a> (otimizado, recolorido e sem logotipos). Rochas, penhascos, árvores e samambaias: Poly Haven (CC0), via repositório de assets do Babylon.js. Iluminação HDRI: Poly Haven via pmndrs/assets (CC0).</p>
-    <p class="cred" id="verTxt">Versão 16/12/2026 16h00 · desafio online: colocação certa na chegada e novo Ranking de Desafios</p>
+    <p class="cred" id="verTxt">Versão 16/12/2026 19h45 · gráficos automáticos (alto, médio e baixo) e caminho reserva quando a sala não conecta no 4G</p>
     <button class="go" id="mHelpClose">ENTENDI</button>
   </div></div>
 </div>
@@ -468,7 +468,13 @@ const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,0.3,4200);
 renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=0.6;
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();if(composer)composer.setSize(innerWidth,innerHeight);});
-let quality=LS.get('nr_q')||(isTouch?'medio':'alto'),composer=null,bloom=null;
+// Qualidade gráfica: 'auto' (padrão) mede o aparelho durante as corridas e escolhe entre alto, médio e baixo.
+const GFX_N={alto:'Alto',medio:'Médio',baixo:'Baixo'},GFX_L=['baixo','medio','alto'];
+let qualPref=LS.get('nr_q')||'auto';if(!['auto','alto','medio','baixo'].includes(qualPref))qualPref='auto';
+function gfxInicial(){const g=LS.get('nr_qauto');if(GFX_L.includes(g))return g;const mem=navigator.deviceMemory||8,cpu=navigator.hardwareConcurrency||8;
+ if(isTouch)return mem<=3||cpu<=4?'baixo':'medio';return 'alto';}
+let quality=qualPref==='auto'?gfxInicial():qualPref,composer=null,bloom=null,fpsNow=60;
+const GFX={slow:0,fast:0,cap:2};
 renderer.shadowMap.type=THREE.PCFShadowMap;
 function setupPost(){
  composer=null;bloom=null;
@@ -481,16 +487,25 @@ function setupPost(){
  }catch(e){console.warn(e);composer=null;}}
 function applyQuality(){
  const hi=quality==='alto';
- prLvl=Math.max(0,PRS.filter(v=>v<=(hi?1.5:1.25)).length-1);renderer.setPixelRatio(PRS[prLvl]);renderer.setSize(innerWidth,innerHeight);
+ prLvl=Math.max(0,PRS.filter(v=>v<=prMax()).length-1);renderer.setPixelRatio(PRS[prLvl]);if(scene.fog&&T)scene.fog.far=T.fog[1]*(quality==='baixo'?0.7:1);renderer.setSize(innerWidth,innerHeight);
  const sh=hi&&!(T&&T.night);
  if(renderer.shadowMap.enabled!==sh){renderer.shadowMap.enabled=sh;scene.traverse(o=>{if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.needsUpdate=true);}});}
  dl.castShadow=sh;setupPost();if(bloom){const n=T&&T.night;bloom.strength=n?0.55:0.35;bloom.threshold=n?1.3:6;bloom.radius=n?0.35:0.5;}
  if(typeof applyGlass==='function')applyGlass();
  if(typeof setProbe==='function')setProbe(hi);
  blobM.opacity=sh?0.55:1;}
-const PRS=[1,1.25,1.5,2].filter(v=>v<=Math.max(1,devicePixelRatio));let prLvl=-1;
+const PRS=[0.75,1,1.25,1.5,2].filter(v=>v<=Math.max(1,devicePixelRatio));let prLvl=-1;
+const prMax=()=>quality==='alto'?1.5:quality==='medio'?1.25:1,prMin=()=>quality==='baixo'?0:1;
 function setPR(v){renderer.setPixelRatio(v);renderer.setSize(innerWidth,innerHeight);if(composer){composer.setPixelRatio(v);composer.setSize(innerWidth,innerHeight);}}
-function adapt(){if(prLvl<0)return;if(ftAvg>0.021&&prLvl>0){prLvl--;setPR(PRS[prLvl]);}else if(ftAvg>0.024&&prLvl===0&&composer){composer=null;bloom=null;}else if(ftAvg<0.0125&&prLvl<PRS.length-1&&PRS[prLvl+1]<=(quality==='alto'?1.5:1.25)){prLvl++;setPR(PRS[prLvl]);}}
+function adapt(){if(prLvl<0)return;fpsNow=Math.round(1/Math.max(ftAvg,0.001));
+ if(ftAvg>0.021&&prLvl>prMin()){prLvl--;setPR(PRS[prLvl]);}
+ else if(ftAvg>0.024&&prLvl<=prMin()&&composer){composer=null;bloom=null;}
+ else if(ftAvg<0.0125&&prLvl<PRS.length-1&&PRS[prLvl+1]<=prMax()){prLvl++;setPR(PRS[prLvl]);}
+ autoGfx();if(!$('qual').closest('.hid'))qLabel();}
+// modo automático: só decide durante a corrida (o menu tem efeitos próprios)
+function autoGfx(){if(qualPref!=='auto'||state!=='race'||paused)return;const i=GFX_L.indexOf(quality);
+ if(ftAvg>0.028&&prLvl<=prMin()){if(++GFX.slow>=3&&i>0){GFX.slow=0;GFX.fast=0;GFX.cap=i-1;quality=GFX_L[i-1];LS.set('nr_qauto',quality);applyQuality();}}else GFX.slow=0;
+ if(ftAvg<0.0135&&PRS[prLvl]>=Math.min(prMax(),PRS[PRS.length-1])){if(++GFX.fast>=10&&i<2&&i+1<=GFX.cap){GFX.fast=0;quality=GFX_L[i+1];LS.set('nr_qauto',quality);applyQuality();}}else GFX.fast=0;}
 function draw(){if(composer)composer.render();else renderer.render(scene,camera);}
 const pmrem=new THREE.PMREMGenerator(renderer);
 scene.fog=new THREE.Fog(0xffa070,220,1300);
@@ -903,10 +918,10 @@ function makeProcCar(spec){
 // ================= EFFECTS =================
 const smokeTex=radial('rgba(255,255,255,.7)','rgba(255,255,255,0)');
 const smoke=[];for(let i=0;i<60;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,transparent:true,depthWrite:false,opacity:0}));s.visible=false;s.life=0;scene.add(s);smoke.push(s);}
-let smi=0;function puff(x,y,z,c){const s=smoke[smi++%smoke.length];s.material.color.setHex(c||0xffffff);s.position.set(x,y+0.4,z);s.life=1;s.visible=true;s.scale.setScalar(1.2);}
+let smi=0;function puff(x,y,z,c){if(quality==='baixo'&&Math.random()<0.5)return;const s=smoke[smi++%smoke.length];s.material.color.setHex(c||0xffffff);s.position.set(x,y+0.4,z);s.life=1;s.visible=true;s.scale.setScalar(1.2);}
 const sparkM=new THREE.SpriteMaterial({map:glowTex,color:new THREE.Color(4,1.8,0.5),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
 const sparks=[];for(let i=0;i<90;i++){const s=new THREE.Sprite(sparkM);s.visible=false;s.life=0;s.v=new V3();s.scale.setScalar(0.35);scene.add(s);sparks.push(s);}
-let spi=0;function spark(x,y,z,vx,vz){const s=sparks[spi++%sparks.length];s.position.set(x,y,z);s.v.set(vx+(Math.random()-.5)*8,3+Math.random()*6,vz+(Math.random()-.5)*8);s.life=0.35+Math.random()*0.3;s.visible=true;}
+let spi=0;function spark(x,y,z,vx,vz){if(quality==='baixo'&&Math.random()<0.5)return;const s=sparks[spi++%sparks.length];s.position.set(x,y,z);s.v.set(vx+(Math.random()-.5)*8,3+Math.random()*6,vz+(Math.random()-.5)*8);s.life=0.35+Math.random()*0.3;s.visible=true;}
 const SKN=600;const skid=new THREE.InstancedMesh(new THREE.PlaneGeometry(0.32,1.1).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x0c0c0e,transparent:true,opacity:.55,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),SKN);
 skid.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(skid);let ski=0;const skidLast=new V3(1e9,0,0);
 function clearSkid(){M4.makeScale(0,0,0);for(let i=0;i<SKN;i++)skid.setMatrixAt(i,M4);skid.instanceMatrix.needsUpdate=true;}clearSkid();
@@ -1384,8 +1399,8 @@ $('mQuick').onclick=()=>{mode='quick';show('quick');};
 $('mCareer').onclick=()=>{mode='career';show('career');};
 $('go').onclick=()=>{mode='quick';laps=lapsFor(rType);aiFactor=1;curEvent=-1;if(lockedV(carSel))carSel=0;setup();};
 let assistOn=LS.get('nr_assist')!=='0';const aLabel=()=>{$('asst').textContent='Assistência de curva: '+(assistOn?'Ligada':'Desligada');};aLabel();$('asst').onclick=()=>{assistOn=!assistOn;LS.set('nr_assist',assistOn?'1':'0');aLabel();};
-const qLabel=()=>{$('qual').textContent='Gráficos: '+(quality==='alto'?'Alto (brilho e sombras)':'Médio (mais leve)');};qLabel();
-$('qual').onclick=()=>{quality=quality==='alto'?'medio':'alto';LS.set('nr_q',quality);qLabel();applyQuality();};
+const qLabel=()=>{$('qual').textContent='Gráficos: '+(qualPref==='auto'?'Automático (agora '+GFX_N[quality]+(state==='race'?' · '+fpsNow+' quadros/s':'')+')':qualPref==='alto'?'Alto (brilho e sombras)':qualPref==='medio'?'Médio (mais leve)':'Baixo (celulares simples)');};qLabel();
+$('qual').onclick=()=>{const O=['auto','alto','medio','baixo'];qualPref=O[(O.indexOf(qualPref)+1)%O.length];LS.set('nr_q',qualPref);GFX.cap=2;GFX.slow=GFX.fast=0;quality=qualPref==='auto'?gfxInicial():qualPref;qLabel();applyQuality();};
 $('again').onclick=()=>{if(mode==='online'){onlineLeave();return;}setup();};
 $('rNext').onclick=()=>{if(mode==='online'){onlineNext();return;}state='menu';show(mode==='career'?'career':'quick');};
 const EVENTS=[
@@ -1695,7 +1710,7 @@ function netSend(m){if(NET.conn&&NET.conn.open)try{NET.conn.send(m);}catch(e){}}
 function loadPeer(){return new Promise((res,rej)=>{if(window.Peer)return res();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onload=()=>res();s.onerror=()=>rej(new Error('peerjs'));document.head.appendChild(s);});}
 const ONLINE_HOST_OK=IN_APP||/github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);if(!ONLINE_HOST_OK)$('oWarn').style.display='';
 const ONLINE_FAIL='Não foi possível conectar ao serviço online. Ele funciona na versão publicada no GitHub (adegadoedu.github.io/nitrorush). Confira também a sua internet.';
-function netClose(){NET.leaving=true;NET.reconnecting=false;try{NET.conn&&NET.conn.close();}catch(e){}try{NET.peer&&NET.peer.destroy();}catch(e){}NET.conn=null;NET.peer=null;NET.ready=false;NET.oppSid=null;NET.off=null;NET.offRtt=1e9;NET.rtts=[];NET.pings={};NET.sent=[];$('netb').style.display='none';}
+function netClose(){NET.leaving=true;NET.reconnecting=false;try{NET.relayConn&&NET.relayConn.close();}catch(e){}NET.relayConn=null;NET.viaRelay=false;NET.relayTried=false;NET.peerMissing=false;clearTimeout(NET.relayJoinT);relayClose();try{NET.conn&&NET.conn.close();}catch(e){}try{NET.peer&&NET.peer.destroy();}catch(e){}NET.conn=null;NET.peer=null;NET.ready=false;NET.oppSid=null;NET.off=null;NET.offRtt=1e9;NET.rtts=[];NET.pings={};NET.sent=[];$('netb').style.display='none';}
 function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=new Uint32Array(6);(window.crypto||{getRandomValues:a=>a.map(()=>Math.random()*4e9)}).getRandomValues(r);let c='';for(let i=0;i<6;i++)c+=A[r[i]%A.length];return c;}
 const roomLink=()=>(IN_APP?'https://adegadoedu.github.io/nitrorush/':location.origin+location.pathname)+'#sala-'+NET.code;
 function showLobby(txt){$('oSetup').classList.add('hid');$('oLobby').classList.remove('hid');$('oLobbyTxt').textContent=txt;
@@ -1725,28 +1740,89 @@ function versionMismatch(name){NET.leaving=true;netStatus(`${name||'Seu amigo'} 
 const TURN_EXTRA=[];
 const PEER_OPTS=()=>({debug:0,config:{iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302','stun:stun2.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'},...TURN_EXTRA]}});
 const NAT_FAIL='Encontramos a sala, mas a conexão direta entre os dois aparelhos não abriu. Isso costuma acontecer quando um dos dois está no 4G/5G ou numa rede com bloqueio. Tentem os dois no Wi-Fi e cliquem em Entrar na sala de novo.';
+// ---- plano B: quando a conexão direta falha (4G/5G), a corrida passa pelo Supabase Realtime (plano gratuito) ----
+// Só é usado como reserva e manda menos mensagens (5 por segundo), para caber na cota gratuita.
+const RELAY={ws:null,topic:'',ref:0,joinRef:'',joined:false,hb:null,code:'',onMsg:null,opening:null};
+function relayOpen(code,onMsg){
+ if(RELAY.ws&&RELAY.code===code&&RELAY.joined){RELAY.onMsg=onMsg;return Promise.resolve();}
+ if(RELAY.opening&&RELAY.code===code){RELAY.onMsg=onMsg;return RELAY.opening;}
+ relayClose();RELAY.code=code;RELAY.onMsg=onMsg;
+ RELAY.opening=new Promise((res,rej)=>{let ws;
+  try{ws=new WebSocket(SUPABASE_URL.replace(/^http/,'ws')+'/realtime/v1/websocket?apikey='+encodeURIComponent(SUPABASE_CHAVE)+'&vsn=1.0.0');}catch(e){RELAY.opening=null;rej(e);return;}
+  RELAY.ws=ws;RELAY.topic='realtime:nitrorush-'+code;RELAY.joined=false;
+  const to=setTimeout(()=>{if(RELAY.ws===ws&&!RELAY.joined){RELAY.opening=null;rej(new Error('timeout'));}},9000);
+  ws.onopen=()=>{const jr=String(++RELAY.ref);RELAY.joinRef=jr;
+   ws.send(JSON.stringify({topic:RELAY.topic,event:'phx_join',payload:{config:{broadcast:{self:false,ack:false},presence:{key:''},private:false}},ref:jr,join_ref:jr}));
+   clearInterval(RELAY.hb);RELAY.hb=setInterval(()=>{if(ws.readyState===1)ws.send(JSON.stringify({topic:'phoenix',event:'heartbeat',payload:{},ref:String(++RELAY.ref)}));},25000);};
+  ws.onmessage=e=>{if(RELAY.ws!==ws)return;let m;try{m=JSON.parse(e.data);}catch(x){return;}
+   if(m.event==='phx_reply'&&m.ref===RELAY.joinRef&&m.topic===RELAY.topic){clearTimeout(to);RELAY.opening=null;if(m.payload&&m.payload.status==='ok'){RELAY.joined=true;res();}else{rej(new Error('join'));}return;}
+   if(m.topic!==RELAY.topic)return;
+   if(m.event==='broadcast'&&m.payload&&m.payload.event==='m'&&m.payload.payload&&RELAY.onMsg){try{RELAY.onMsg(m.payload.payload);}catch(x){console.warn(x);}return;}
+   if(m.event==='phx_error'||m.event==='phx_close'){RELAY.joined=false;relayDropped();}};
+  ws.onclose=()=>{clearTimeout(to);clearInterval(RELAY.hb);if(RELAY.ws!==ws)return;RELAY.ws=null;const was=RELAY.joined;RELAY.joined=false;if(RELAY.opening){RELAY.opening=null;rej(new Error('closed'));}if(was)relayDropped();};
+  ws.onerror=()=>{};});
+ return RELAY.opening;}
+function relaySend(p){const ws=RELAY.ws;if(!ws||ws.readyState!==1||!RELAY.joined)return false;
+ try{ws.send(JSON.stringify({topic:RELAY.topic,event:'broadcast',payload:{type:'broadcast',event:'m',payload:p},ref:null,join_ref:RELAY.joinRef}));return true;}catch(e){return false;}}
+function relayClose(){const ws=RELAY.ws;RELAY.ws=null;RELAY.joined=false;RELAY.opening=null;RELAY.onMsg=null;clearInterval(RELAY.hb);if(ws)try{ws.close();}catch(e){}}
+function relayDropped(){const rc=NET.relayConn;if(rc&&rc.open)rc._drop();}
+// Conexão de reserva com o mesmo jeito de uso da conexão direta (open, send, close, eventos)
+class RelayConn{constructor(peer){this.peer=peer;this.open=false;this.closed=false;this.relay=true;this.h={};}
+ on(ev,f){(this.h[ev]=this.h[ev]||[]).push(f);}
+ emit(ev,a){(this.h[ev]||[]).forEach(f=>{try{f(a);}catch(e){console.warn(e);}});}
+ send(d){if(this.open)relaySend({f:NET.sid,to:this.peer||'host',k:'d',d});}
+ close(){if(this.closed)return;this.closed=true;const was=this.open;this.open=false;relaySend({f:NET.sid,to:this.peer||'host',k:'x'});if(was)this.emit('close');}
+ _open(){if(this.open||this.closed)return;this.open=true;this.emit('open');}
+ _drop(){if(this.closed)return;this.closed=true;const was=this.open;this.open=false;if(was)this.emit('close');}}
+function onRelay(p){if(!p||typeof p!=='object'||typeof p.f!=='string'||p.f===NET.sid||typeof p.k!=='string')return;
+ const me=p.to===NET.sid||(NET.role==='host'&&p.to==='host');if(!me)return;const rc=NET.relayConn;
+ if(NET.role==='host'){
+  if(p.k==='j'){
+   if(NET.conn&&NET.conn.open&&!(rc&&rc.peer===p.f)){relaySend({f:NET.sid,to:p.f,k:'full'});return;}
+   if(rc&&!rc.closed){rc.closed=true;rc.open=false;}
+   const c=new RelayConn(p.f);NET.relayConn=c;NET.viaRelay=true;if(!NET.oppSid)$('oLobbyTxt').textContent='Seu amigo está entrando pelo caminho reserva…';
+   bindConn(c);relaySend({f:NET.sid,to:p.f,k:'ok'});c._open();return;}
+  if(!rc||rc.peer!==p.f)return;}
+ else{
+  if(p.k==='full'){NET.leaving=true;netStatus('Essa sala já tem dois jogadores.');return;}
+  if(!rc)return;
+  if(p.k==='ok'){if(rc.peer&&rc.peer!==p.f)return;rc.peer=p.f;clearTimeout(NET.relayJoinT);rc._open();return;}
+  if(rc.peer!==p.f)return;}
+ if(p.k==='d'&&rc&&rc.open){rc.emit('data',p.d);return;}
+ if(p.k==='x'&&rc)rc._drop();}
+function relayJoinGuest(){const code=NET.code;
+ return relayOpen(code,onRelay).then(()=>{if(NET.code!==code||NET.leaving)return;
+  const old=NET.relayConn;if(old&&old.open)return;const c=new RelayConn(null);NET.relayConn=c;NET.viaRelay=true;bindConn(c);startNetTimer();
+  relaySend({f:NET.sid,to:'host',k:'j'});clearTimeout(NET.relayJoinT);
+  NET.relayJoinT=setTimeout(()=>{if(!c.open&&NET.relayConn===c&&!NET.reconnecting){c._drop();if(NET.conn===c)NET.conn=null;netStatus(NET.peerMissing?'Sala não encontrada. Confira o código ou peça um novo link.':NAT_FAIL);}},7000);});}
+function startRelayGuest(why){if(NET.relayTried||NET.role!=='guest')return;NET.relayTried=true;
+ netStatus(why||'A conexão direta não abriu. Tentando pelo caminho reserva…');
+ relayJoinGuest().catch(()=>{netStatus(NET.peerMissing?'Sala não encontrada. Confira o código ou peça um novo link.':NAT_FAIL);});}
 function watchIce(c,onFail){let n=0;const t=setInterval(()=>{const pc=c.peerConnection;if(pc){clearInterval(t);pc.addEventListener('iceconnectionstatechange',()=>{if(pc.iceConnectionState==='failed')onFail();});}else if(++n>40)clearInterval(t);},250);}
 async function createRoom(){
  try{await loadPeer();}catch(e){netStatus(ONLINE_FAIL);return;}
  netClose();NET.leaving=false;NET.role='host';NET.code=genCode();NET.track=oTrack;NET.oppDNF=false;netStatus('Criando a sala…');
- const peer=NET.peer=new Peer('nitrorush-'+NET.code,PEER_OPTS());let ok=false;setTimeout(()=>{if(!ok&&NET.peer===peer)netStatus(ONLINE_FAIL);},12000);
- peer.on('open',()=>{ok=true;netStatus('');showLobby('Esperando o seu amigo entrar…');startNetTimer();});
+ const peer=NET.peer=new Peer('nitrorush-'+NET.code,PEER_OPTS());let ok=false,shown=false;const lobby=()=>{if(shown)return;shown=true;netStatus('');showLobby('Esperando o seu amigo entrar…');startNetTimer();};
+ const myCode=NET.code;relayOpen(myCode,onRelay).then(()=>{if(NET.code===myCode&&NET.role==='host'&&!ok)setTimeout(()=>{if(!ok&&NET.code===myCode)lobby();},4000);}).catch(()=>{});
+ setTimeout(()=>{if(!ok&&NET.peer===peer&&!shown)netStatus(ONLINE_FAIL);},12000);
+ peer.on('open',()=>{ok=true;lobby();});
  peer.on('connection',c=>{if(NET.conn&&NET.conn.open){c.on('open',()=>{c.send({t:'full'});setTimeout(()=>c.close(),300);});return;}if(!NET.oppSid)$('oLobbyTxt').textContent='Seu amigo está entrando…';
   watchIce(c,()=>{if(!c.open&&!NET.oppSid){$('oLobbyTxt').textContent='Esperando o seu amigo entrar…';netStatus('Seu amigo tentou entrar, mas a conexão entre as redes de vocês falhou. Tentem os dois no Wi-Fi.');}});
   setTimeout(()=>{if(!c.open&&NET.conn===c&&!NET.oppSid){$('oLobbyTxt').textContent='Esperando o seu amigo entrar…';netStatus('Seu amigo tentou entrar, mas a conexão não abriu. Tentem os dois no Wi-Fi.');}},16000);bindConn(c);});
  peer.on('disconnected',()=>{if(!NET.leaving&&NET.peer===peer)try{peer.reconnect();}catch(e){}});
- peer.on('error',e=>{ok=true;if(e.type==='unavailable-id')createRoom();else if(e.type!=='peer-unavailable'){netStatus(e.type==='network'||e.type==='server-error'||e.type==='socket-error'?ONLINE_FAIL:'Erro na conexão ('+e.type+').');}});}
+ peer.on('error',e=>{if(e.type==='unavailable-id'){ok=true;createRoom();return;}if(e.type!=='peer-unavailable'&&RELAY.joined&&NET.code===myCode){lobby();return;}ok=true;if(e.type!=='peer-unavailable'){netStatus(e.type==='network'||e.type==='server-error'||e.type==='socket-error'?ONLINE_FAIL:'Erro na conexão ('+e.type+').');}});}
 async function joinRoom(code){
  code=(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length<5||code.length>6){netStatus('O código da sala tem 6 letras ou números.');return;}
- try{await loadPeer();}catch(e){netStatus(ONLINE_FAIL);return;}
+ let peerOk=true;try{await loadPeer();}catch(e){peerOk=false;}
  netClose();NET.leaving=false;NET.role='guest';NET.code=code;NET.oppDNF=false;netStatus('Conectando na sala '+code+'…');
- const peer=NET.peer=new Peer(PEER_OPTS());let ok=false;setTimeout(()=>{if(!ok&&NET.peer===peer&&!(NET.conn&&NET.conn.open))netStatus(ONLINE_FAIL);},15000);
+ if(!peerOk){startRelayGuest('Conectando na sala '+code+' pelo caminho reserva…');return;}
+ const peer=NET.peer=new Peer(PEER_OPTS());let ok=false;setTimeout(()=>{if(!ok&&NET.peer===peer&&!(NET.conn&&NET.conn.open))startRelayGuest();},9000);
  peer.on('open',()=>{ok=true;if(NET.conn)return;netStatus('Sala '+code+': abrindo a conexão com o seu amigo…');const c=peer.connect('nitrorush-'+code,{reliable:true});bindConn(c);startNetTimer();
-  const fail=()=>{if(c.open||NET.peer!==peer||NET.reconnecting)return;netStatus(NAT_FAIL);try{c.close();}catch(e){}if(NET.conn===c)NET.conn=null;};
-  watchIce(c,fail);setTimeout(fail,16000);});
+  const fail=()=>{if(c.open||NET.peer!==peer||NET.reconnecting||(NET.relayConn&&NET.relayConn.open))return;try{c.close();}catch(e){}if(NET.conn===c)NET.conn=null;startRelayGuest();};
+  watchIce(c,fail);setTimeout(fail,10000);});
  peer.on('disconnected',()=>{if(!NET.leaving&&NET.peer===peer)try{peer.reconnect();}catch(e){}});
- peer.on('error',e=>{ok=true;if(NET.reconnecting)return;netStatus(e.type==='peer-unavailable'?'Sala não encontrada. Confira o código ou peça um novo link.':e.type==='network'||e.type==='server-error'||e.type==='socket-error'?ONLINE_FAIL:'Erro na conexão ('+e.type+').');});}
-function bindConn(c){NET.conn=c;
+ peer.on('error',e=>{ok=true;if(NET.reconnecting||(NET.relayConn&&NET.relayConn.open))return;if(e.type==='peer-unavailable'){NET.peerMissing=true;startRelayGuest('Procurando a sala…');return;}startRelayGuest();});}
+function bindConn(c){NET.conn=c;if(!c.relay)c.on('open',()=>{if(NET.conn===c)NET.viaRelay=false;});
  c.on('open',()=>{NET.lastRx=performance.now();for(let i=1;i<=10;i++)setTimeout(sendPing,i*250);c.send({t:'hello',v:PROTO,ver:VERSAO_JOGO,name:myName(),car:oCar,sid:NET.sid,resume:NET.reconnecting,aid:meuAid()});});
  c.on('data',onNet);
  c.on('close',()=>{if(NET.conn!==c)return;NET.conn=null;connLost();});
@@ -1758,7 +1834,8 @@ function connLost(){
  if(!NET.oppSid){netStatus((NET.oppName||'Seu amigo')+' desconectou.');$('oStart').disabled=true;if(NET.role==='host')$('oLobbyTxt').textContent='Esperando o seu amigo entrar…';return;}
  NET.reconnecting=true;NET.reconUntil=performance.now()+20000;NET.reconTry=0;NET.ready=false;$('oStart').disabled=true;
  if(!inGame)netStatus('Conexão perdida. Tentando reconectar…');}
-function tryReconnect(){const p=NET.peer;if(!p)return;
+function tryReconnect(){if(NET.viaRelay){if(NET.role==='guest'&&!(NET.conn&&NET.conn.open))relayJoinGuest().catch(()=>{});else if(NET.role==='host'&&!RELAY.joined)relayOpen(NET.code,onRelay).catch(()=>{});return;}
+ const p=NET.peer;if(!p)return;
  if(p.destroyed){giveUp();return;}
  if(p.disconnected){try{p.reconnect();}catch(e){}return;}
  if(NET.role==='guest'&&!(NET.conn&&NET.conn.open)){try{NET.conn&&NET.conn.close();}catch(e){}NET.conn=null;bindConn(p.connect('nitrorush-'+NET.code,{reliable:true}));}}
@@ -1776,13 +1853,13 @@ function netQuality(){const r=NET.rtts;if(!r.length)return null;const avg=r.redu
 function sendPing(){if(!(NET.conn&&NET.conn.open))return;const now=performance.now(),id=++NET.pid;NET.pings[id]=now;NET.sent.push({id,t:now,ok:false});if(NET.sent.length>40)NET.sent.shift();netSend({t:'pi',id,ts:now});}
 function startNetTimer(){if(NET.timer)return;NET.timer=setInterval(netTick,1000);}
 function netTick(){const now=performance.now();
- if(NET.conn&&NET.conn.open){sendPing();
+ if(NET.conn&&NET.conn.open){if(!NET.conn.relay||(NET.tick=(NET.tick||0)+1)%2===0)sendPing();
   if(NET.lastRx&&now-NET.lastRx>6000){const c=NET.conn;NET.conn=null;try{c.close();}catch(e){}connLost();}}
  if(NET.reconnecting){const left=Math.max(0,Math.ceil((NET.reconUntil-now)/1000));
   if(left<=0)giveUp();else{if(++NET.reconTry%4===1)tryReconnect();
    const t=`Conexão com ${NET.oppName||'seu amigo'} perdida. Reconectando… ${left}s`;if(state==='race'||state==='countdown'||state==='results'){$('netb').textContent=t;$('netb').style.display='block';}else netStatus(t);}}
  else $('netb').style.display='none';
- const q=netQuality();if(q&&!$('oLobby').classList.contains('hid'))$('oNet').textContent=`Conexão: ${Math.round(q.rtt)} ms · ${['ótima','boa','instável','sem sinal'][q.lvl]}${q.loss>0.02?' · '+Math.round(q.loss*100)+'% de perda':''}`;}
+ const q=netQuality();if(q&&!$('oLobby').classList.contains('hid'))$('oNet').textContent=`Conexão: ${Math.round(q.rtt)} ms · ${['ótima','boa','instável','sem sinal'][q.lvl]}${q.loss>0.02?' · '+Math.round(q.loss*100)+'% de perda':''}${NET.conn&&NET.conn.relay?' · pelo caminho reserva':''}`;}
 function netHUD(){const e=$('netq');if(mode!=='online'){e.style.display='none';return;}e.style.display='';const q=netQuality();
  if(NET.oppDNF){e.innerHTML='<i style="background:#888"></i>amigo desistiu';return;}
  if(!q){e.innerHTML='<i style="background:#888"></i>medindo…';return;}
@@ -1849,7 +1926,7 @@ function setupRemote(){const C=statsFor(NET.oppCar,false);const m=makeCar(C);con
  NET.remote={m,name:NET.oppName,col:C.color,pos:new V3(),y:0,gy:0,heading:0,speed:0,prog:-999,roll:0,pitch:0,nitroOn:false,crash:0,steer:0,vb:0,ext:C.moto?[0.42,1.12]:null};}
 function updateRemote(dt){const R=NET.remote;if(!R)return;const b=NET.buf;if(!b.length||NET.oppDNF){R.m.g.visible=false;return;}
  const now=performance.now(),q=netQuality(),rtt=q?q.rtt:120,jit=q?q.jit:20;
- const delay=NET.off!==null?cl(rtt/2+60+jit*2,70,300):cl(110+jit*2,110,300),rt=now-delay;
+ const rl=NET.conn&&NET.conn.relay?200:0,delay=NET.off!==null?cl(rtt/2+60+jit*2+rl,70,300+rl):cl(110+jit*2+rl,110,300+rl),rt=now-delay;
  let a=b[0],c=b[b.length-1],t=1,ex=0;
  if(rt<=a.rt){c=a;t=1;}else if(rt>=c.rt){a=c;ex=Math.min(0.25,(rt-c.rt)/1000);}
  else for(let i=0;i<b.length-1;i++){if(b[i].rt<=rt&&b[i+1].rt>=rt){a=b[i];c=b[i+1];t=c.rt>a.rt?cl((rt-a.rt)/(c.rt-a.rt),0,1):1;break;}}
@@ -1859,7 +1936,7 @@ function updateRemote(dt){const R=NET.remote;if(!R)return;const b=NET.buf;if(!b.
  R.pos.set(L(a.x,c.x)+Math.sin(hh)*vv*ex,0,L(a.z,c.z)+Math.cos(hh)*vv*ex);R.y=L(a.y,c.y);R.gy=L(a.gy,c.gy);R.heading=hh;R.speed=vv;R.prog=L(a.g,c.g)+vv*ex/sd;R.nitroOn=!!c.n;R.crash=c.c;R.steer=c.st||0;
  R.bank=0;R.air=R.y-R.gy>0.3;sync(R,R.heading,L(a.r,c.r),L(a.p,c.p),R.speed,dt);
  R.m.flames.forEach(f=>{f.visible=R.nitroOn;f.material=flameM;f.scale.set(1,0.7+Math.random()*0.8,1);});if(R.m.blurM)R.m.blurM.opacity=cl((R.speed-18)/40,0,0.9);}
-function sendState(dt,pitch,roll){NET.sendT-=dt;if(NET.sendT>0||!P)return;NET.sendT=0.05;
+function sendState(dt,pitch,roll){NET.sendT-=dt;if(NET.sendT>0||!P)return;NET.sendT=NET.conn&&NET.conn.relay?0.2:0.05;
  netSend({t:'s',ts:Math.round(performance.now()*10)/10,x:+P.pos.x.toFixed(2),z:+P.pos.z.toFixed(2),y:+P.y.toFixed(2),gy:+(P.gy||0).toFixed(2),h:+P.heading.toFixed(3),r:+roll.toFixed(3),p:+pitch.toFixed(3),v:+P.speed.toFixed(1),g:+P.prog.toFixed(1),n:P.nitroOn?1:0,c:P.crash>0?1:0,st:+(P.steer||0).toFixed(2)});}
 function collideRemote(){const R=NET.remote;if(!R||!R.m.g.visible||NET.reconnecting||P.ghost>0||R.crash||P.crash>0||Math.abs(R.y-P.y)>2)return;
  const c=obb(P.pos.x,P.pos.z,P.heading,R.pos.x,R.pos.z,R.heading,P.ext,R.ext);if(!c)return;
