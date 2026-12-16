@@ -229,7 +229,7 @@ h1.sm{font-size:clamp(32px,7vw,54px);margin-bottom:12px}
     O carro se alinha sozinho com a pista quando você solta a direção. A assistência de curva tira a velocidade sozinha antes das curvas fechadas (desligue no menu para correr sem ajuda). Batidas fortes no muro ou em carros destruídos arrebentam o seu carro.<br>No ar, segure <kbd>←</kbd> ou <kbd>→</kbd> para um <b>barrel roll</b> (ele se completa sozinho).<br>
     Bata em um rival por trás em alta velocidade para um <b>takedown</b>. Drift, saltos e ultrapassagens enchem o nitro.</div>
     <p class="cred">Modelo 3D do carro: "Car Concept" de Eric Chadwick / Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/" style="color:#fff">CC BY 4.0</a> (otimizado, recolorido e sem logotipos). Rochas, penhascos, árvores e samambaias: Poly Haven (CC0), via repositório de assets do Babylon.js. Iluminação HDRI: Poly Haven via pmndrs/assets (CC0).</p>
-    <p class="cred" id="verTxt">Versão 16/12/2026 13h50 · rodas dos carros girando no sentido certo; drift no estilo Asphalt</p>
+    <p class="cred" id="verTxt">Versão 16/12/2026 14h15 · direção mais leve e rápida; rodas corrigidas</p>
     <button class="go" id="mHelpClose">ENTENDI</button>
   </div></div>
 </div>
@@ -559,7 +559,7 @@ function buildTrack(ti){
  for(let i=0;i<N;i++)raw[i]=TF[i]?0:cl(wrap(head(i+4)-head(i-4))/(8*sd)*T.bank*100,-0.17,0.17);
  const W2=14;for(let i=0;i<N;i++){let s=0;for(let k=-W2;k<=W2;k++)s+=raw[(i+k+N)%N];BK[i]=s/(2*W2+1);}
  for(let i=0;i<N;i++)SL[i]=(EY[(i+1)%N]-EY[(i-1+N)%N])/(2*sd);
- {const vm=new Float32Array(N);for(let i=0;i<N;i++){const c=Math.abs(wrap(head(i+6)-head(i-6)))/(12*sd);vm[i]=c>0?Math.max(30,Math.sqrt(62/c)):200;}
+ {const vm=new Float32Array(N);for(let i=0;i<N;i++){const c=Math.abs(wrap(head(i+6)-head(i-6)))/(12*sd);vm[i]=c>0?Math.max(34,Math.sqrt(88/c)):200;}
   const LA=Math.round(70/sd);for(let i=0;i<N;i++){let m=200;for(let k=0;k<LA;k+=2)m=Math.min(m,vm[(i+k)%N]+k*sd*0.25);VMAX[i]=m;}
   for(let i=0;i<N;i++){const c=Math.abs(wrap(head(i+6)-head(i-6)))/(12*sd);VMAXR[i]=c>0?Math.min(200,Math.sqrt(9.81*2.0/c)):200;}
   for(let p=0;p<2;p++)for(let i=N-1;i>=0;i--){const j=(i+1)%N;VMAXR[i]=Math.min(VMAXR[i],Math.sqrt(VMAXR[j]*VMAXR[j]+2*19*sd));}}
@@ -1484,7 +1484,7 @@ function updatePlayer(dt){
  const C=P.C,racing=state==='race'&&!P.finished&&!(P.crash>0);
  const kb=(keys.R?1:0)-(keys.L?1:0),analog=touchSteer!==null||(tiltOn&&tiltSteer!==null&&kb===0);let st=racing?(touchSteer!==null?touchSteer:kb!==0?kb:(tiltOn&&tiltSteer!==null?tiltSteer:0)):0;
  if(P.finished){const t=tan[P.idx];const lat=(P.pos.x-pts[P.idx].x)*rgt[P.idx].x+(P.pos.z-pts[P.idx].z)*rgt[P.idx].z;const want=wrap(Math.atan2(t.x,t.z)+lat*0.03-P.heading);st=cl(-want*3,-1,1);}
-  P.steer+=(st-P.steer)*Math.min(1,dt*(analog?(handling==='real'?30:16):handling==='real'?(st===0?10:(Math.sign(st)!==Math.sign(P.steer)?12:6.5)):(st===0?14:(Math.sign(st)!==Math.sign(P.steer)?16:10))));
+  P.steer+=(st-P.steer)*Math.min(1,dt*(analog?(handling==='real'?30:16):handling==='real'?(st===0?10:(Math.sign(st)!==Math.sign(P.steer)?12:6.5)):(st===0?16:(Math.sign(st)!==Math.sign(P.steer)?22:15))));
  const brake=racing&&keys.B,driftStart=brake&&Math.abs(st)>0.3&&!P.drift;
  const nitroOn=racing&&keys.N&&P.nitro>0.01;
  if(nitroOn&&!P.nitroOn)S.whoosh();
@@ -1530,7 +1530,7 @@ function updatePlayer(dt){
    else{P.speed+=C.acc*Math.max(0,1-P.speed/top)*dt*(nitroOn?2.4:1);if(P.speed>top)P.speed-=(P.speed-top)*0.9*dt;}
    if(P.drift){P.speed-=3*dt;P.nitro=Math.min(1,P.nitro+dt*0.2);}
    P.speed=Math.max(0,P.speed);
-   const yaw=P.steer*C.hand*steerMul*Math.min(2.0,72/Math.max(P.speed,1))*Math.min(1,P.speed/6)*(P.drift?1.45:1)*(brake&&!P.drift?1.1:1);
+   const yaw=P.steer*C.hand*steerMul*Math.min(2.5,118/Math.max(P.speed,1))*Math.min(1,P.speed/6)*(P.drift?1.45:1)*(brake&&!P.drift?1.1:1);
    P.heading-=yaw*dt;
    if(!P.drift&&P.speed>8)P.heading+=wrap(aim-P.heading)*Math.min(1,(st===0?2.6:(edge>0.6&&Math.sign(P.steer)===-Math.sign(plat)*-1?0.5:0))*dt);
    const grip=P.drift?3:34;let diff=wrap(P.heading-P.va);const slip=P.drift?0.6:0.16;
@@ -1648,9 +1648,9 @@ function sync(o,heading,roll,pitch,spin,dt){
  const m=o.m;m.g.position.set(o.pos.x,o.y,o.pos.z);m.g.rotation.y=heading;o.vb=(o.vb||0)+((o.air?o.vb||0:-(o.bank||0))-(o.vb||0))*Math.min(1,dt*8);
  if(m.moto){const yr=dt>0?wrap(heading-(m.lh??heading))/dt:0;m.lh=heading;const tl=o.air||o.crash>0||o.wreck>0?0:cl(-Math.atan(o.speed*yr/9.8)*0.9,-0.8,0.8);m.lean+=(tl-m.lean)*Math.min(1,dt*7);
   m.pv.rotation.set(pitch-(o.wl||0),0,roll+o.vb*0.3+m.lean);m.rider.position.x=-m.lean*0.16;m.rider.rotation.z=m.lean*0.22;m.rider.position.y=-Math.abs(m.lean)*0.04;
-  qX.setFromAxisAngle(AX,spin*dt/0.31);m.wheels.forEach(w=>{w.node.quaternion.premultiply(qX);if(w.front)w.wrap.rotation.y=-(o.steer||0)*0.12;});}
+  qX.setFromAxisAngle(AX,Math.min(spin*dt/0.31,0.22));m.wheels.forEach(w=>{w.node.quaternion.premultiply(qX);if(w.front)w.wrap.rotation.y=-(o.steer||0)*0.12;});}
  else m.pv.rotation.set(pitch,0,roll+o.vb);
- if(m.moto){}else if(m.real){qX.setFromAxisAngle(AX,-spin*dt/0.38);m.wheels.forEach(w=>{w.node.quaternion.premultiply(qX);if(w.front)w.wrap.rotation.y=-(o.steer||0)*0.4;});}else m.wheels.forEach(w=>w.rotation.x+=spin*dt/0.46);
+ if(m.moto){}else if(m.real){qX.setFromAxisAngle(AX,-Math.min(spin*dt/0.38,0.22));m.wheels.forEach(w=>{w.node.quaternion.premultiply(qX);if(w.front)w.wrap.rotation.y=-(o.steer||0)*0.4;});}else m.wheels.forEach(w=>w.rotation.x+=spin*dt/0.46);
  const h=o.y-(o.gy||0);m.sh.position.set(o.pos.x,(o.gy||0)+0.08,o.pos.z);m.sh.rotation.set(-Math.PI/2,0,heading);m.sh.scale.setScalar(1/(1+h*0.08));}
 
 function showResults(){
