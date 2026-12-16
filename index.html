@@ -228,7 +228,7 @@ h1.sm{font-size:clamp(32px,7vw,54px);margin-bottom:12px}
     O carro se alinha sozinho com a pista quando você solta a direção. A assistência de curva tira a velocidade sozinha antes das curvas fechadas (desligue no menu para correr sem ajuda). Batidas fortes no muro ou em carros destruídos arrebentam o seu carro.<br>No ar, segure <kbd>←</kbd> ou <kbd>→</kbd> para um <b>barrel roll</b> (ele se completa sozinho).<br>
     Bata em um rival por trás em alta velocidade para um <b>takedown</b>. Drift, saltos e ultrapassagens enchem o nitro.</div>
     <p class="cred">Modelo 3D do carro: "Car Concept" de Eric Chadwick / Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/" style="color:#fff">CC BY 4.0</a> (otimizado, recolorido e sem logotipos). Rochas, penhascos, árvores e samambaias: Poly Haven (CC0), via repositório de assets do Babylon.js. Iluminação HDRI: Poly Haven via pmndrs/assets (CC0).</p>
-    <p class="cred" id="verTxt">Versão 16/12/2026 15h45 · novo Ranking de Desafios online e conexão mais confiável nas salas</p>
+    <p class="cred" id="verTxt">Versão 16/12/2026 16h00 · desafio online: colocação certa na chegada e novo Ranking de Desafios</p>
     <button class="go" id="mHelpClose">ENTENDI</button>
   </div></div>
 </div>
@@ -1571,7 +1571,7 @@ function updatePlayer(dt){
  if(!P.air)P.roll*=Math.exp(-12*dt);
  const lap=Math.floor(P.prog/N);
  if(lap>curLap&&!P.finished){if(lap>=1)bestLap=Math.min(bestLap,raceT-lapStart);lapStart=raceT;curLap=lap;
-  if(lap>=laps){P.finished=true;P.fin=raceT;finishOrder.push(P);if(mode==='online')netSend({t:'fin',time:P.fin});setTimeout(showResults,2200);msg(rType==='police'?'VOCÊ ESCAPOU!':rType==='time'?'CHEGADA!':ord(finishOrder.length)+' LUGAR!','#18d8ff',2.2);S.chime();}
+  if(lap>=laps){P.finished=true;P.fin=raceT;finishOrder.push(P);if(mode==='online')netSend({t:'fin',time:P.fin});setTimeout(showResults,2200);msg(rType==='police'?'VOCÊ ESCAPOU!':rType==='time'?'CHEGADA!':mode==='online'?(NET.oppFin&&NET.oppFin<P.fin?'2º LUGAR':'1º LUGAR!'):ord(finishOrder.length)+' LUGAR!',mode==='online'&&NET.oppFin&&NET.oppFin<P.fin?'#ffd23d':'#18d8ff',2.2);S.chime();}
   else if(lap===laps-1)msg('ÚLTIMA VOLTA','#ffd23d');else if(lap>=1)msg('VOLTA '+(lap+1),'#fff');}
  P.nitroOn=nitroOn;P.gy=v.gy;P.braking=brake&&!P.drift;
 }
@@ -1886,7 +1886,8 @@ function reportarDesafio(won){if(NET.dsSent||!NET.rid)return;const c=contaAdega(
   .catch(e=>fim(/function|not find|PGRST/.test(e.message||'')?'O Ranking de Desafios ainda não foi ativado no servidor.':'Não deu para enviar o resultado ao Ranking de Desafios agora.'));}
 function renderOnlineResults(){const me=P.fin,op=NET.oppDNF&&!NET.oppFin?0:NET.oppFin,won=!op||me<op;
  if(me&&NET.oppFin&&me!==NET.oppFin)reportarDesafio(won);
- if(!P.recorded){P.recorded=true;recordRace({type:'race',track:trackSel,car:oCar,pos:won?1:2,win:won,pod:true,done:true,time:me,lbl:(won?'Venceu ':'Perdeu para ')+NET.oppName,online:true});mpLabel();}
+ if(!P.recorded&&!op&&!NET.oppDNF&&!P.recWait)P.recWait=setTimeout(()=>{P.recWaitDone=true;if(state==='results'&&mode==='online')renderOnlineResults();},4000);
+ if(!P.recorded&&(op||NET.oppDNF||P.recWaitDone)){P.recorded=true;recordRace({type:'race',track:trackSel,car:oCar,pos:won?1:2,win:won,pod:true,done:true,time:me,lbl:(won?'Venceu ':'Perdeu para ')+NET.oppName,online:true});mpLabel();}
  $('rt').textContent=won?'VITÓRIA!':'2º LUGAR';
  $('rs').innerHTML=`${T.name} · você contra ${escapeHTML(NET.oppName)}`;
  const rows=[{n:'Você',t:me,me:1},{n:NET.oppName,t:op,dnf:NET.oppDNF&&!NET.oppFin}].sort((a,b)=>(a.t||1e9)-(b.t||1e9));
