@@ -103,6 +103,23 @@ table.hist td{font-size:14px;white-space:nowrap}
 #rXP{max-width:520px;margin:6px auto 12px}.xpline{display:flex;align-items:center;gap:12px}.xpline b{color:#ffd23d;white-space:nowrap}.xpline span{white-space:nowrap;font-weight:700}.xpline .xpbar{flex:1;margin:0}
 .lvup{font:22px 'Russo One',sans-serif;color:#18d8ff;margin:8px 0 0}.achnew{margin:6px 0 0;color:#ffd23d}
 @media (max-width:600px){.pfstats{grid-template-columns:repeat(2,minmax(0,1fr))}.pfach{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#menu{display:block;padding:0;overflow:hidden;background:linear-gradient(180deg,rgba(8,5,24,.62) 0%,rgba(8,5,24,0) 20%,rgba(8,5,24,0) 52%,rgba(8,5,24,.9) 100%)}
+#menu.hid{display:none}
+.mtop{position:absolute;left:24px;right:24px;top:calc(16px + env(safe-area-inset-top,0px));display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.mlogo{display:flex;align-items:center;gap:12px}.mlogo img{border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.4)}.mlogo h1{margin:0;font-size:44px;line-height:1;text-shadow:0 4px 18px rgba(0,0,0,.5)}
+.mright{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.mright .pill{background:rgba(12,8,32,.6);backdrop-filter:blur(6px)}
+#loadmsg{position:absolute;left:0;right:0;bottom:190px;text-align:center}
+.mtiles{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(58px + env(safe-area-inset-bottom,0px));width:min(1120px,94vw);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.mtile{min-height:96px;background:rgba(18,14,46,.78);border:2px solid transparent;border-radius:4px;color:#c4c2f2;text-align:left;padding:16px 20px;font-family:Barlow,sans-serif;cursor:pointer;transition:background .12s,color .12s;backdrop-filter:blur(4px)}
+.mtile b{display:block;font-weight:800;font-size:25px;letter-spacing:.5px;color:inherit}.mtile em{display:block;font-style:normal;font-size:14px;margin-top:4px;opacity:.8}
+.mtile.sel:not(:disabled){background:#e6ff3d;color:#121018;border-color:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.25)}
+.mtile:disabled{opacity:.45;cursor:default}
+.mfoot{position:absolute;left:28px;right:28px;bottom:calc(20px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;font-size:14px;font-weight:600;opacity:.85}
+body.touchui .mkeys{visibility:hidden}
+.mhelp{position:absolute;inset:0;background:rgba(8,5,24,.82);display:flex;align-items:flex-start;justify-content:center;padding:24px 16px;overflow:auto}.mhelp.hid{display:none}
+@media (max-width:1000px){.mtop{flex-direction:column;align-items:flex-start}.mright{justify-content:flex-start}}
+@media (max-width:760px){.mtiles{grid-template-columns:repeat(2,minmax(0,1fr));bottom:calc(44px + env(safe-area-inset-bottom,0px))}.mtile{min-height:70px;padding:10px 14px}.mtile b{font-size:19px}.mtile em{font-size:12px}.mlogo h1{font-size:30px}.mlogo img{width:40px;height:40px}}
+@media (max-height:460px){.mtiles{grid-template-columns:repeat(4,minmax(0,1fr));bottom:calc(30px + env(safe-area-inset-bottom,0px))}.mtile{min-height:62px;padding:8px 12px}.mtile b{font-size:17px}.mtile em{display:none}.mfoot{bottom:6px;font-size:12px}.mlogo h1{font-size:28px}}
 .pzh{color:#fff;opacity:.75;font-size:14px}
 .pzbox{display:flex;flex-direction:column;gap:12px;align-items:center}.pzt{font:italic 44px 'Russo One',sans-serif;color:#fff;text-shadow:0 0 18px #18d8ff}
 #mApk{text-decoration:none;display:none}
@@ -193,23 +210,30 @@ h1.sm{font-size:clamp(32px,7vw,54px);margin-bottom:12px}
 .go:disabled{opacity:.6;cursor:wait}
 @media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}.card svg{height:44px}.card img.vimg{height:78px}}
 </style>
-<div class="ov" id="menu"><div class="box">
-  <h1 class="big">NITRO <span>RUSH</span></h1>
-  <p class="sub">Corrida arcade 3D · 4 pistas com morros · nitro, drift, saltos e takedowns</p>
-  <div class="modes">
-    <button class="mode" id="mCareer" disabled><b class="big">CARREIRA</b><em>12 eventos, dinheiro, garagem e melhorias</em></button>
-    <button class="mode" id="mQuick" disabled><b class="big">CORRIDA RÁPIDA</b><em>Escolha a pista e o carro e acelere</em></button>
-    <button class="mode" id="mOnline" disabled><b class="big">DESAFIAR AMIGO</b><em>Corrida ao vivo contra um amigo pela internet</em></button>
+<div class="ov" id="menu">
+  <div class="mtop">
+    <div class="mlogo"><img src="icon-192.png" alt="" width="52" height="52"><h1 class="big">NITRO <span>RUSH</span></h1></div>
+    <div class="mright"><button id="mPerfil" class="pill">Perfil</button> <button id="mRank" class="pill">Ranking</button> <button id="mAjustes" class="pill">Ajustes</button> <button id="mHelp" class="pill">Como jogar</button> <a id="mApk" class="pill" href="https://github.com/adegadoedu/nitrorush/releases/latest/download/nitrorush.apk">Baixar app Android</a></div>
   </div>
   <p class="sub" id="loadmsg">Carregando carros…</p>
-  <button id="mPerfil" class="pill">Perfil</button> <button id="mAjustes" class="pill">Ajustes</button> <button id="mRank" class="pill">Ranking</button> <a id="mApk" class="pill" href="https://github.com/adegadoedu/nitrorush/releases/latest/download/nitrorush.apk">Baixar app Android</a>
-  <div class="help" id="help">O carro acelera sozinho.<br>
+  <div class="mtiles">
+    <button class="mtile" id="mQuick" disabled><b>JOGAR</b><em>Corrida, eliminação, relógio e perseguição</em></button>
+    <button class="mtile" id="mCareer" disabled><b>CARREIRA</b><em>17 eventos, dinheiro e melhorias</em></button>
+    <button class="mtile" id="mOnline" disabled><b>DESAFIAR AMIGO</b><em>Corrida ao vivo pela internet</em></button>
+    <button class="mtile" id="mGarage" disabled><b>GARAGEM</b><em>Carros, motos e melhorias</em></button>
+  </div>
+  <div class="mfoot"><span class="mkeys">◀ ▶ escolher · Enter selecionar</span><span id="mCar"></span></div>
+  <div class="mhelp hid" id="mHelpBox"><div class="box">
+    <h2 class="big" style="font-size:30px">COMO JOGAR</h2>
+    <div class="help" id="help">O carro acelera sozinho.<br>
     <kbd>←</kbd> <kbd>→</kbd> virar · <kbd>↓</kbd> frear (pode frear e virar junto) · <kbd>Shift</kbd> + virar = <b>drift</b> · <kbd>Espaço</kbd> nitro · <kbd>P</kbd> pausa · <kbd>C</kbd> câmera · <kbd>M</kbd> som<br>
     O carro se alinha sozinho com a pista quando você solta a direção. A assistência de curva tira a velocidade sozinha antes das curvas fechadas (desligue no menu para correr sem ajuda). Batidas fortes no muro ou em carros destruídos arrebentam o seu carro.<br>No ar, segure <kbd>←</kbd> ou <kbd>→</kbd> para um <b>barrel roll</b> (ele se completa sozinho).<br>
     Bata em um rival por trás em alta velocidade para um <b>takedown</b>. Drift, saltos e ultrapassagens enchem o nitro.</div>
-  <p class="cred">Modelo 3D do carro: "Car Concept" de Eric Chadwick / Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/" style="color:#fff">CC BY 4.0</a> (otimizado, recolorido e sem logotipos). Rochas, penhascos, árvores e samambaias: Poly Haven (CC0), via repositório de assets do Babylon.js. Iluminação HDRI: Poly Haven via pmndrs/assets (CC0).</p>
-  <p class="cred" id="verTxt">Versão 16/12/2026 02h30 · perfil com nível, XP, estatísticas, conquistas e histórico; ranking da semana e do mês</p>
-</div></div>
+    <p class="cred">Modelo 3D do carro: "Car Concept" de Eric Chadwick / Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/" style="color:#fff">CC BY 4.0</a> (otimizado, recolorido e sem logotipos). Rochas, penhascos, árvores e samambaias: Poly Haven (CC0), via repositório de assets do Babylon.js. Iluminação HDRI: Poly Haven via pmndrs/assets (CC0).</p>
+    <p class="cred" id="verTxt">Versão 16/12/2026 03h30 · menu novo com cena de cinema; perfil, XP, conquistas e ranking da semana e do mês</p>
+    <button class="go" id="mHelpClose">ENTENDI</button>
+  </div></div>
+</div>
 <div class="ov hid" id="quick"><div class="box">
   <div class="top"><button class="back pill" data-to="menu">‹ Voltar</button><span></span></div>
   <h1 class="big sm">CORRIDA RÁPIDA</h1>
@@ -898,7 +922,7 @@ function prepCar(root){
 function applyGlass(){if(!CARINFO)return;const gl=CARINFO.mats['Glass'];if(!gl)return;
  gl.transmission=0;gl.transparent=true;gl.opacity=0.82;gl.color.setRGB(0.02,0.025,0.035);gl.metalness=0.9;gl.roughness=0.05;gl.depthWrite=true;gl.needsUpdate=true;}
 function loadCar(){
- const done=()=>{$('mCareer').disabled=$('mQuick').disabled=$('mOnline').disabled=false;$('loadmsg').style.display='none';setTimeout(refreshThumbs,300);};
+ const done=()=>{$('mCareer').disabled=$('mQuick').disabled=$('mOnline').disabled=$('mGarage').disabled=false;$('loadmsg').style.display='none';setTimeout(refreshThumbs,300);};
  import('./assets/car.glb.js').then(m=>gltfLoader.parse(b64buf(m.default),'',g=>{prepCar(g.scene);done();},err=>{console.warn('car model failed',err);done();})).catch(err=>{console.warn('car model failed',err);done();});}
 function b64buf(s){const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer;}
 const qX=new THREE.Quaternion(),AX=new V3(1,0,0);
@@ -1251,7 +1275,7 @@ let P=null,AIs=[],state='menu',cd=0,raceT=0,finishOrder=[],lapStart=0,bestLap=In
 const keys={};
 function placeAt(o,s,lat){const f=((s%N)+N)%N,i=Math.floor(f);o.pos=pts[i].clone().addScaledVector(rgt[i],lat);o.heading=Math.atan2(tan[i].x,tan[i].z);o.y=o.gy=groundAt(f,lat);o.vy=0;o.air=false;o.bank=BK[i];}
 function setup(){
- initAudio();
+ initAudio();heroDrop();
  AIs.forEach(a=>scene.remove(a.m.g,a.m.sh));if(P)scene.remove(P.m.g,P.m.sh);
  const rowGap=Math.round(10/sd),C=mode==='career'?statsFor(CR.sel,true):statsFor(carSel,false);RS={td:0,br:0,nm:0,air:0};
  P={m:makeCar(C),C,ext:C.moto?[0.42,1.12]:null,wl:0,wlT:0,crash:0,ghost:0,y:0,vy:0,air:false,speed:0,steer:0,roll:0,rollV:0,rolling:false,rolls:0,airSteer:0,wallT:0,camYaw:0,nitro:0.35,drift:false,dd:0,va:0,airT:0,finished:false,fin:0};
@@ -1885,6 +1909,47 @@ async function renderRank(){contaLinha();
   rows.forEach(r=>row(Number(r.posicao),r.apelido,r.tempo_ms/1000,r.carro,!!r.eu));}
  catch(e){const t=+LS.get(bestKey(rkTrack));info.textContent='O ranking online não está disponível aqui (ele funciona na versão do GitHub). Abaixo, o seu recorde neste aparelho.';if(t)row(1,c?c.apelido:'Você',t,LS.get('nr_bestcar_'+rkTrack)||'',true);}}
 $('mRank').onclick=()=>{show('rank');renderRank();};
+// ================= MENU: CENA DE CINEMA COM O VEÍCULO ESCOLHIDO =================
+let HERO=null;
+const heroCarIdx=()=>{const i=mode==='career'?CR.sel:carSel;return lockedV(i)?0:i;};
+function heroBuild(){heroDrop();if(!CAR)return;const ci=heroCarIdx(),C=statsFor(ci,mode==='career');const m=makeCar(C);
+ if(m.paint){m.paint.envMap=null;m.paint.needsUpdate=true;}if(m.beam)m.beam.visible=!!T.night;
+ HERO={m,ci,trk:trackSel,s:Math.round(N*0.08),lat:3,pos:new V3(),heading:0,y:0,gy:0,vy:0,air:false,speed:31,bank:0,vb:0,steer:0.35,t:0};
+ m.flames.forEach(f=>f.visible=false);$('mCar').textContent=CARS[ci].name+' · '+TRACKS[trackSel].name;}
+function heroDrop(){if(HERO){scene.remove(HERO.m.g,HERO.m.sh);HERO=null;}}
+function heroFrame(dt,now){
+ if(!CAR){const a=now*0.00005;camera.position.set(ctr.x+Math.sin(a)*650,160,ctr.z+Math.cos(a)*650);camera.lookAt(ctr.x,0,ctr.z);return;}
+ if(!HERO||HERO.ci!==heroCarIdx()||HERO.trk!==trackSel)heroBuild();if(!HERO)return;const H=HERO;H.t+=dt;
+ H.s=(H.s+H.speed*dt/sd)%N;const f=H.s,i0=Math.floor(f),i1=(i0+1)%N,u=f-i0;
+ H.lat=2.6+Math.sin(H.t*0.35)*1.2;H.pos.copy(pts[i0]).lerp(pts[i1],u).addScaledVector(rgt[i0],H.lat);
+ const yaw=0.2+Math.sin(H.t*0.9)*0.05;H.heading=Math.atan2(tan[i0].x,tan[i0].z)+yaw;H.gy=groundAt(f,H.lat);H.y=H.gy;H.bank=BK[i0];H.idx=i0;
+ sync(H,H.heading,-0.03+Math.sin(H.t*1.7)*0.008,-0.012,H.speed*1.6,dt);
+ if(H.m.blurM)H.m.blurM.opacity=0.85;
+ // poeira e pedaços saindo das rodas traseiras
+ const fx=Math.sin(H.heading),fz=Math.cos(H.heading),rx=-fz,rz=fx,sand=T.scen==='desert'?0xe2b47e:0xd9c6a4;
+ for(const sx of [-1.25,1.25]){if(Math.random()<0.75)puff(H.pos.x+rx*sx*(1+Math.random()*0.6)-fx*(1.2+Math.random()*1.2),H.y-0.3,H.pos.z+rz*sx*(1+Math.random()*0.6)-fz*(1.2+Math.random()*1.2),sand);}
+ if(Math.random()<0.18)spark(H.pos.x-fx*1.6+rx*(Math.random()<.5?-1:1),H.y+0.3,H.pos.z-fz*1.6,-fx*12+rx*(Math.random()-.5)*10,-fz*12+rz*(Math.random()-.5)*10);
+ const tl=Math.tan(Math.atan2(tan[i0].x,tan[i0].z));
+ // câmera baixa, de frente e de lado, com leve balanço
+ const cx=4.9+Math.sin(H.t*0.21)*0.3,cy=0.85+Math.sin(H.t*0.33)*0.08,cz=5.2;
+ camera.position.set(H.pos.x+rx*cx+fx*cz+(Math.random()-.5)*0.01,H.y+cy,H.pos.z+rz*cx+fz*cz);
+ const fl=heightAt(camera.position.x,camera.position.z)+0.35;if(camera.position.y<fl)camera.position.y=fl;
+ camera.lookAt(H.pos.x+rx*0.75-fx*0.85,H.y+0.95,H.pos.z+rz*0.75-fz*0.85);
+ if(Math.abs(camera.fov-38)>0.01){camera.fov=38;camera.updateProjectionMatrix();}
+ if(dl.castShadow){const sdv=new V3(...T.sunDir);sdv.y=Math.max(sdv.y,0.5);sdv.normalize();dl.target.position.set(H.pos.x,H.y,H.pos.z);dl.position.copy(dl.target.position).addScaledVector(sdv,160);}
+ smoke.forEach(s=>{if(s.life>0){s.life-=dt*1.1;s.material.opacity=s.life*0.75;s.scale.setScalar(1.6+(1-s.life)*6.5);s.position.y+=dt*0.7;s.position.x+=fx*dt*H.speed*0.72;s.position.z+=fz*dt*H.speed*0.72;if(s.life<=0)s.visible=false;}});
+ sparks.forEach(s=>{if(s.life>0){s.life-=dt;s.v.y-=25*dt;s.position.addScaledVector(s.v,dt);if(s.life<=0)s.visible=false;}});}
+// ---- navegação dos blocos do menu (setas + Enter) ----
+const MT=['mQuick','mCareer','mOnline','mGarage'];let mtSel=0;
+function mtMark(){MT.forEach((id,i)=>$(id).classList.toggle('sel',i===mtSel));}
+MT.forEach((id,i)=>{$(id).addEventListener('mouseenter',()=>{mtSel=i;mtMark();});$(id).addEventListener('focus',()=>{mtSel=i;mtMark();});});mtMark();
+addEventListener('keydown',e=>{if($('menu').classList.contains('hid')||state!=='menu')return;const t=e.target;if(t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'))return;if(!$('mHelpBox').classList.contains('hid'))return;
+ if(e.code==='ArrowRight'||e.code==='ArrowLeft'){e.preventDefault();mtSel=(mtSel+(e.code==='ArrowRight'?1:MT.length-1))%MT.length;mtMark();}
+ else if((e.code==='Enter'||e.code==='Space')&&!(t&&t.tagName==='BUTTON'&&t!==document.body&&!MT.includes(t.id))){e.preventDefault();const b=$(MT[mtSel]);if(!b.disabled)b.click();}});
+$('mGarage').onclick=()=>{mode='career';show('garage');};
+$('mHelp').onclick=()=>{$('mHelpBox').classList.remove('hid');};
+$('mHelpClose').onclick=()=>{$('mHelpBox').classList.add('hid');};
+
 // ================= PERFIL: NÍVEL, XP, ESTATÍSTICAS, CONQUISTAS E HISTÓRICO =================
 const PF_KEY='nr_perfil';
 const newPF=()=>({v:1,xp:0,lvl:1,st:{races:0,wins:0,pod:0,td:0,br:0,air:0,nm:0,km:0,secs:0,onRaces:0,onWins:0,elimWins:0,ttGold:0,escapes:0,busted:0,motoRaces:0,adegaRaces:0},hist:[],ach:{},upd:0});
@@ -1967,7 +2032,7 @@ function frame(now){
  requestAnimationFrame(frame);
  const rawDt=(now-last)/1000,dt=Math.min(0.05,rawDt);last=now;ftAvg=ftAvg*0.95+Math.min(rawDt,0.1)*0.05;adaptT+=rawDt;if(adaptT>2){adaptT=0;adapt();}
  audioFrame();sirenFrame(now);
- if(state==='menu'||!P){const a=now*0.00005;camera.position.set(ctr.x+Math.sin(a)*650,160,ctr.z+Math.cos(a)*650);camera.lookAt(ctr.x,0,ctr.z);placeSky();draw();return;}
+ if(state==='menu'||!P){heroFrame(dt,now);placeSky();draw();return;}
  if(state==='countdown'&&!paused){cd-=dt;if(mode==='online'&&NET.goAt)cd=(NET.goAt-performance.now())/1000+0.6;const n=Math.ceil(cd-0.6);
   if(cd>0.6){if(n!==lastBeep){lastBeep=n;msg(String(n),'#fff',1);S.beep(440);}}
   else{msg('GO!','#18d8ff',1);S.beep(880);state='race';}}
