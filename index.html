@@ -228,7 +228,7 @@ h1.sm{font-size:clamp(32px,7vw,54px);margin-bottom:12px}
     O carro se alinha sozinho com a pista quando você solta a direção. A assistência de curva tira a velocidade sozinha antes das curvas fechadas (desligue no menu para correr sem ajuda). Batidas fortes no muro ou em carros destruídos arrebentam o seu carro.<br>No ar, segure <kbd>←</kbd> ou <kbd>→</kbd> para um <b>barrel roll</b> (ele se completa sozinho).<br>
     Bata em um rival por trás em alta velocidade para um <b>takedown</b>. Drift, saltos e ultrapassagens enchem o nitro.</div>
     <p class="cred">Modelo 3D do carro: "Car Concept" de Eric Chadwick / Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/" style="color:#fff">CC BY 4.0</a> (otimizado, recolorido e sem logotipos). Rochas, penhascos, árvores e samambaias: Poly Haven (CC0), via repositório de assets do Babylon.js. Iluminação HDRI: Poly Haven via pmndrs/assets (CC0).</p>
-    <p class="cred" id="verTxt">Versão 16/12/2026 15h30 · desafio online: conexão mais confiável e mensagens claras quando a rede bloqueia</p>
+    <p class="cred" id="verTxt">Versão 16/12/2026 15h45 · novo Ranking de Desafios online e conexão mais confiável nas salas</p>
     <button class="go" id="mHelpClose">ENTENDI</button>
   </div></div>
 </div>
@@ -307,6 +307,7 @@ h1.sm{font-size:clamp(32px,7vw,54px);margin-bottom:12px}
   <div class="top"><button class="back pill" data-to="menu">‹ Voltar</button><span></span></div>
   <h1 class="big sm">RANKING</h1>
   <p class="sub" id="rkConta"></p>
+  <div class="tabs" id="rkTipo"></div>
   <div class="tabs" id="rkPer"></div>
   <div class="tabs" id="rkTabs"></div>
   <p class="sub" id="rkInfo"></p>
@@ -1746,7 +1747,7 @@ async function joinRoom(code){
  peer.on('disconnected',()=>{if(!NET.leaving&&NET.peer===peer)try{peer.reconnect();}catch(e){}});
  peer.on('error',e=>{ok=true;if(NET.reconnecting)return;netStatus(e.type==='peer-unavailable'?'Sala não encontrada. Confira o código ou peça um novo link.':e.type==='network'||e.type==='server-error'||e.type==='socket-error'?ONLINE_FAIL:'Erro na conexão ('+e.type+').');});}
 function bindConn(c){NET.conn=c;
- c.on('open',()=>{NET.lastRx=performance.now();for(let i=1;i<=10;i++)setTimeout(sendPing,i*250);c.send({t:'hello',v:PROTO,ver:VERSAO_JOGO,name:myName(),car:oCar,sid:NET.sid,resume:NET.reconnecting});});
+ c.on('open',()=>{NET.lastRx=performance.now();for(let i=1;i<=10;i++)setTimeout(sendPing,i*250);c.send({t:'hello',v:PROTO,ver:VERSAO_JOGO,name:myName(),car:oCar,sid:NET.sid,resume:NET.reconnecting,aid:meuAid()});});
  c.on('data',onNet);
  c.on('close',()=>{if(NET.conn!==c)return;NET.conn=null;connLost();});
  c.on('error',()=>{});}
@@ -1803,32 +1804,33 @@ function onNet(m){
   const sid=typeof m.sid==='string'?m.sid.slice(0,20):'';
   if(NET.role==='host'){
    if(NET.oppSid&&sid!==NET.oppSid&&(NET.reconnecting||state!=='menu')){netSend({t:'full'});setTimeout(()=>{try{NET.conn&&NET.conn.close();}catch(e){}},300);return;}
-   const resumed=NET.oppSid&&sid===NET.oppSid;NET.oppSid=sid;NET.oppName=String(m.name||'Amigo').slice(0,14)||'Amigo';NET.oppCar=cl(m.car|0,0,CARS.length-1);
+   const resumed=NET.oppSid&&sid===NET.oppSid;NET.oppSid=sid;NET.oppAid=aidDe(m);NET.oppName=String(m.name||'Amigo').slice(0,14)||'Amigo';NET.oppCar=cl(m.car|0,0,CARS.length-1);
    if(resumed){NET.reconnecting=false;$('netb').style.display='none';NET.buf=[];NET.ready=true;
     netSend({t:'resume',st:state==='race'||state==='countdown'?'race':state==='results'?'results':'lobby',track:NET.track});
     if(state==='race'||state==='countdown'||state==='results')msg(NET.oppName+' reconectou!','#3ddc84',1.6);else{showLobby(`${NET.oppName} voltou para a sala. Clique em LARGAR.`);$('oStart').disabled=false;netStatus('');}
-    netSend({t:'setup',v:PROTO,track:NET.track,laps:3,name:myName(),car:oCar,quiet:1});return;}
-   netSend({t:'setup',v:PROTO,track:NET.track,laps:3,name:myName(),car:oCar});
+    netSend({t:'setup',v:PROTO,track:NET.track,laps:3,name:myName(),car:oCar,quiet:1,aid:meuAid()});afterResume();return;}
+   netSend({t:'setup',v:PROTO,track:NET.track,laps:3,name:myName(),car:oCar,aid:meuAid()});
    showLobby(`${NET.oppName} entrou na sala com o ${CARS[NET.oppCar].name}! Pista: ${TRACKS[NET.track].name}. Clique em LARGAR.`);$('oStart').disabled=false;NET.ready=true;netStatus('');S.chime();}
-  else{NET.oppSid=sid;NET.oppName=String(m.name||'Amigo').slice(0,14)||'Amigo';}
+  else{NET.oppSid=sid;NET.oppAid=aidDe(m);NET.oppName=String(m.name||'Amigo').slice(0,14)||'Amigo';}
   return;}
  if(NET.role!=='guest'&&(m.t==='setup'||m.t==='start'||m.t==='resume'))return;
  if(m.t==='setup'){if(m.v!==PROTO){versionMismatch(String(m.name).slice(0,14));return;}
-  NET.oppName=String(m.name||'Amigo').slice(0,14)||'Amigo';NET.oppCar=cl(m.car|0,0,CARS.length-1);NET.track=cl(m.track|0,0,TRACKS.length-1);NET.ready=true;
+  NET.oppAid=aidDe(m);NET.oppName=String(m.name||'Amigo').slice(0,14)||'Amigo';NET.oppCar=cl(m.car|0,0,CARS.length-1);NET.track=cl(m.track|0,0,TRACKS.length-1);NET.ready=true;
   if(NET.reconnecting){NET.reconnecting=false;$('netb').style.display='none';}
   if(m.quiet)return;
   if(trackSel!==NET.track&&state==='menu'){trackSel=NET.track;buildTrack(NET.track);}
   showLobby(`Conectado na sala de ${NET.oppName} (${CARS[NET.oppCar].name}). Pista: ${TRACKS[NET.track].name}. Aguardando a largada…`);netStatus('');S.chime();return;}
- if(m.t==='resume'){NET.reconnecting=false;$('netb').style.display='none';NET.buf=[];if(state==='race'||state==='countdown'||state==='results')msg('Reconectado!','#3ddc84',1.4);else netStatus('Reconectado à sala.');return;}
- if(m.t==='start'){const at=m.at!==undefined&&NET.off!==null?m.at-NET.off:performance.now()+4000;startOnline(at);return;}
+ if(m.t==='resume'){NET.reconnecting=false;$('netb').style.display='none';NET.buf=[];if(state==='race'||state==='countdown'||state==='results')msg('Reconectado!','#3ddc84',1.4);else netStatus('Reconectado à sala.');afterResume();return;}
+ if(m.t==='start'){const at=m.at!==undefined&&NET.off!==null?m.at-NET.off:performance.now()+4000;startOnline(at,typeof m.rid==='string'&&/^[A-Za-z0-9-]{8,40}$/.test(m.rid)?m.rid:null);return;}
  if(m.t==='fin'){NET.oppFin=m.time;if(state==='race'&&!P.finished)msg(NET.oppName+' cruzou a linha!','#ffd23d',2);if(state==='results')renderOnlineResults();return;}
  if(m.t==='hit'){if(state==='race'&&P&&!P.finished){if(m.k==='wreck')crashP(Math.min(m.vn||30,60));else{P.speed*=0.97;shake=Math.max(shake,0.4);}}return;}
  if(m.t==='rq'){if(NET.role==='host'&&state==='results'){$('rPrize').innerHTML=`<p class="sub"><b>${escapeHTML(NET.oppName)}</b> quer revanche! Clique em REVANCHE.</p>`;S.chime();}return;}
  if(m.t==='bye'){NET.leaving=NET.role==='guest';NET.oppSid=null;NET.reconnecting=false;$('netb').style.display='none';NET.oppName&&msg(NET.oppName+' saiu','#ff5a5a',2);
   if(state==='menu'){netStatus((NET.oppName||'Seu amigo')+' saiu da sala.');$('oStart').disabled=true;if(NET.role==='host')$('oLobbyTxt').textContent='Esperando o seu amigo entrar…';}
   else if(state==='race'||state==='countdown')NET.oppDNF=true;else if(state==='results'){NET.oppDNF=true;renderOnlineResults();}}}
-function hostStart(){if(!NET.ready||!(NET.conn&&NET.conn.open))return;const at=performance.now()+4500;netSend({t:'start',at});startOnline(at);}
-function startOnline(at){mode='online';rType='race';laps=3;aiFactor=1;curEvent=-1;carSel=oCar;if(trackSel!==NET.track){trackSel=NET.track;buildTrack(NET.track);}NET.oppFin=0;NET.oppDNF=false;NET.buf=[];setup();NET.goAt=at||performance.now()+3000;}
+function afterResume(){if(mode!=='online'||!P)return;if(P.finished&&P.fin)netSend({t:'fin',time:P.fin});if(state==='results')renderOnlineResults();}
+function hostStart(){if(!NET.ready||!(NET.conn&&NET.conn.open))return;const at=performance.now()+4500,rid=NET.code+'-'+Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);netSend({t:'start',at,rid});startOnline(at,rid);}
+function startOnline(at,rid){NET.rid=rid||null;NET.dsSent=false;NET.dsMsg='';mode='online';rType='race';laps=3;aiFactor=1;curEvent=-1;carSel=oCar;if(trackSel!==NET.track){trackSel=NET.track;buildTrack(NET.track);}NET.oppFin=0;NET.oppDNF=false;NET.buf=[];setup();NET.goAt=at||performance.now()+3000;}
 $('oCreate').onclick=()=>createRoom();
 $('oJoin').onclick=()=>joinRoom($('oCode').value);
 $('oCode').onkeydown=e=>{if(e.key==='Enter')joinRoom($('oCode').value);};
@@ -1869,14 +1871,29 @@ function collideRemote(){const R=NET.remote;if(!R||!R.m.g.visible||NET.reconnect
    if(front>0.55&&vn>9&&!P.finished){netSend({t:'hit',k:'wreck',vn:Math.round(vn)});msg('TAKEDOWN!','#ff3d7f');RS.td++;P.nitro=Math.min(1,P.nitro+0.35);slowmo=0.35;S.crash();}
    else{netSend({t:'hit',k:'bump'});msg('ENCOSTÃO! +NITRO','#18d8ff',0.8);}
    if(vn>3){shake=Math.max(shake,Math.min(1,vn*0.04));S.thump();}}}}
+const UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const aidDe=m=>typeof m.aid==='string'&&UUID_RE.test(m.aid)?m.aid:null;
+function meuAid(){try{const c=contaAdega();return c&&c.id?String(c.id):null;}catch(e){return null;}}
+function desafioAviso(){const c=contaAdega();
+ if(!c)return 'Entre com a conta da Adega para esta corrida valer no Ranking de Desafios.';
+ if(!NET.oppAid)return escapeHTML(NET.oppName||'O seu amigo')+' está sem conta da Adega, então esta corrida não vale para o Ranking de Desafios.';
+ if(NET.oppAid===c.id)return 'Os dois estão na mesma conta, então não vale para o ranking.';
+ return '';}
+function reportarDesafio(won){if(NET.dsSent||!NET.rid)return;const c=contaAdega();if(!c||!NET.oppAid||NET.oppAid===c.id)return;NET.dsSent=true;NET.dsMsg='Enviando o resultado para o Ranking de Desafios…';
+ const fim=t=>{NET.dsMsg=t;if(state==='results'&&mode==='online')renderOnlineResults();};
+ rpc('nitro_desafio_reportar',{p_id:c.id,p_token:c.token,p_partida:NET.rid,p_oponente:NET.oppAid,p_venci:!!won,p_pista:trackSel})
+  .then(r=>fim(r==='confirmada'||r==='aguardando'?'Resultado enviado ao Ranking de Desafios.':r==='limite'?'Vocês já jogaram 10 partidas hoje: as próximas não contam no ranking até amanhã.':'Os resultados dos dois aparelhos não bateram, então esta corrida não entrou no ranking.'))
+  .catch(e=>fim(/function|not find|PGRST/.test(e.message||'')?'O Ranking de Desafios ainda não foi ativado no servidor.':'Não deu para enviar o resultado ao Ranking de Desafios agora.'));}
 function renderOnlineResults(){const me=P.fin,op=NET.oppDNF&&!NET.oppFin?0:NET.oppFin,won=!op||me<op;
+ if(me&&NET.oppFin&&me!==NET.oppFin)reportarDesafio(won);
  if(!P.recorded){P.recorded=true;recordRace({type:'race',track:trackSel,car:oCar,pos:won?1:2,win:won,pod:true,done:true,time:me,lbl:(won?'Venceu ':'Perdeu para ')+NET.oppName,online:true});mpLabel();}
  $('rt').textContent=won?'VITÓRIA!':'2º LUGAR';
  $('rs').innerHTML=`${T.name} · você contra ${escapeHTML(NET.oppName)}`;
  const rows=[{n:'Você',t:me,me:1},{n:NET.oppName,t:op,dnf:NET.oppDNF&&!NET.oppFin}].sort((a,b)=>(a.t||1e9)-(b.t||1e9));
  $('rtab').innerHTML=rows.map((r,i)=>`<tr class="${r.me?'me':''}"><td>${ord(i+1)}</td><td>${escapeHTML(r.n)}</td><td>${r.t?fmt(r.t):r.dnf?'desistiu':'ainda correndo…'}</td></tr>`).join('');
  const alive=NET.conn&&NET.conn.open&&!NET.oppDNF;
- $('rPrize').innerHTML=!alive?'<p class="sub">O seu amigo saiu da sala.</p>':NET.role==='host'?'':'<p class="sub">Peça revanche: o anfitrião da sala recebe o pedido.</p>';
+ const dsTxt=NET.dsMsg||(NET.oppDNF&&!NET.oppFin?'Corrida não terminada pelos dois não conta no Ranking de Desafios.':desafioAviso());
+ $('rPrize').innerHTML=(dsTxt?`<p class="sub">${dsTxt}</p>`:'')+(!alive?'<p class="sub">O seu amigo saiu da sala.</p>':NET.role==='host'?'':'<p class="sub">Peça revanche: o anfitrião da sala recebe o pedido.</p>');
  $('rNext').textContent=!alive?'SAIR DA SALA':NET.role==='host'?'REVANCHE':'PEDIR REVANCHE';$('again').style.display=alive?'':'none';$('again').textContent='SAIR DA SALA';}
 function onlineNext(){const alive=NET.conn&&NET.conn.open&&!NET.oppDNF;
  if(alive&&NET.role==='host'){hostStart();return;}
@@ -1986,18 +2003,27 @@ function enviarRecorde(pista,tempo,carro){const c=contaAdega();if(!c||!tempo)ret
  return rpc('nitro_enviar_recorde',{...a,p_versao:VERSAO_JOGO.slice(0,40)}).catch(e=>/muito_rapido|valor_invalido|jogador_invalido/.test(e.message)?Promise.reject(e):rpc('nitro_enviar_recorde',a)).then(()=>true).catch(()=>false);}
 let recSync=false;
 async function sincronizarRecordes(){if(recSync||!contaAdega())return;recSync=true;const who=contaAdega().id;for(let i=0;i<TRACKS.length;i++){const t=+LS.get(bestKey(i)),k='nr_sent_'+i+'_'+who;if(t&&+LS.get(k)!==t){if(await enviarRecorde(i,t,LS.get('nr_bestcar_'+i)||''))LS.set(k,String(t));}}}
-let rkTrack=0,rkPer='geral';
+let rkTrack=0,rkPer='geral',rkTipo='tempos';
 function contaLinha(){const el=$('rkConta'),c=contaAdega();el.textContent='';
  const bt=(t,fn)=>{const b=document.createElement('button');b.className='link';b.type='button';b.textContent=t;b.onclick=fn;return b;};
- if(c){el.append('Jogando como ');const b=document.createElement('b');b.textContent=c.apelido;el.append(b,'. Seus recordes de 3 voltas entram no ranking.');if(!contaSite()&&contaJogo())el.append(' ',bt('Sair da conta',sairConta));}
+ if(c){el.append('Jogando como ');const b=document.createElement('b');b.textContent=c.apelido;el.append(b,rkTipo==='desafios'?'. Suas vitórias nas salas de desafio contra outras contas da Adega entram no ranking.':'. Seus recordes de 3 voltas entram no ranking.');if(!contaSite()&&contaJogo())el.append(' ',bt('Sair da conta',sairConta));}
  else{el.append('Sem conta, os recordes ficam só neste aparelho. ',bt('Entrar com a conta da Adega',()=>abrirLogin('rank')),' ou ');const a=document.createElement('a');a.href='https://adegadoedu.github.io/Tycoon/';a.textContent='criar conta';a.style.color='#ffd23d';el.append(a,'.');}}
 async function renderRank(){contaLinha();
+ $('rkTipo').innerHTML=[['tempos','Tempos'],['desafios','Desafios online']].map(([k,n])=>`<button class="${k===rkTipo?'sel':''}" data-rt="${k}">${n}</button>`).join('');
+ document.querySelectorAll('[data-rt]').forEach(b=>b.onclick=()=>{rkTipo=b.dataset.rt;renderRank();});
+ $('rkTabs').style.display=rkTipo==='desafios'?'none':'';
  $('rkTabs').innerHTML=TRACKS.map((t,i)=>`<button class="${i===rkTrack?'sel':''}" data-rk="${i}">${t.name}</button>`).join('');
  document.querySelectorAll('[data-rk]').forEach(b=>b.onclick=()=>{rkTrack=+b.dataset.rk;renderRank();});
  $('rkPer').innerHTML=[['geral','Geral'],['semana','Esta semana'],['mes','Este mês']].map(([k,n])=>`<button class="${k===rkPer?'sel':''}" data-rp="${k}">${n}</button>`).join('');
  document.querySelectorAll('[data-rp]').forEach(b=>b.onclick=()=>{rkPer=b.dataset.rp;renderRank();});
  const list=$('rkList'),info=$('rkInfo'),c=contaAdega();list.textContent='';info.textContent='Carregando…';
  const row=(pos,nome,t,car,eu)=>{const tr=document.createElement('tr');if(eu)tr.className='me';const a=document.createElement('td');a.textContent=ord(pos);const b=document.createElement('td');b.textContent=nome+(eu?' (você)':'');if(car){const s=document.createElement('small');s.textContent=car;b.appendChild(s);}const d=document.createElement('td');d.textContent=fmt(t);tr.append(a,b,d);list.appendChild(tr);};
+ if(rkTipo==='desafios'){
+  try{const rows=await rpc('nitro_ranking_desafios',{p_periodo:rkPer,p_id:c?c.id:null})||[];const per=rkPer==='semana'?' nesta semana':rkPer==='mes'?' neste mês':'';
+   info.textContent=rows.length?`Quem mais venceu nas salas de desafio${per}. Só contam corridas terminadas pelos dois jogadores, com conta da Adega.`:`Nenhum desafio online${per} ainda. Crie uma sala e chame um amigo!`;
+   rows.forEach(r=>{const v=Number(r.vitorias),d=Number(r.derrotas),tr=document.createElement('tr');if(r.eu)tr.className='me';const a=document.createElement('td');a.textContent=ord(Number(r.posicao));const b=document.createElement('td');b.textContent=r.apelido+(r.eu?' (você)':'');const sm=document.createElement('small');sm.textContent=Math.round(v/Math.max(1,v+d)*100)+'% de vitórias';b.appendChild(sm);const e=document.createElement('td');e.textContent=v+'V · '+d+'D';tr.append(a,b,e);list.appendChild(tr);});}
+  catch(e){info.textContent=/function|not find|PGRST/.test(e.message||'')?'O Ranking de Desafios ainda não foi ativado no servidor.':'O ranking online não está disponível aqui (ele funciona na versão do GitHub).';}
+  return;}
  try{await sincronizarRecordes();let rows;
   if(rkPer==='geral')rows=await rpc('nitro_ranking',{p_pista:rkTrack,p_id:c?c.id:null})||[];
   else{try{rows=await rpc('nitro_ranking_periodo',{p_pista:rkTrack,p_periodo:rkPer,p_id:c?c.id:null})||[];}catch(e){info.textContent='O ranking da semana e do mês ainda não foi ativado no servidor.';return;}}
