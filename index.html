@@ -128,7 +128,6 @@ body.touchui .mkeys{visibility:hidden}
   <div id="stick" aria-label="Direção"><div id="stickBase"><i class="ar l">◀</i><i class="ar r">▶</i><div id="stickKnob"></div></div></div>
   <button id="bN" aria-label="Nitro">NITRO</button>
   <button id="bB" aria-label="Frear">FREIO</button>
-  <button id="bX" aria-label="Drift">DRIFT</button>
 </div>
 <div id="rotate">Gire o celular para jogar deitado</div>
 
@@ -226,11 +225,11 @@ h1.sm{font-size:clamp(32px,7vw,54px);margin-bottom:12px}
   <div class="mhelp hid" id="mHelpBox"><div class="box">
     <h2 class="big" style="font-size:30px">COMO JOGAR</h2>
     <div class="help" id="help">O carro acelera sozinho.<br>
-    <kbd>←</kbd> <kbd>→</kbd> virar · <kbd>↓</kbd> frear (pode frear e virar junto) · <kbd>Shift</kbd> + virar = <b>drift</b> · <kbd>Espaço</kbd> nitro · <kbd>P</kbd> pausa · <kbd>C</kbd> câmera · <kbd>M</kbd> som<br>
+    <kbd>←</kbd> <kbd>→</kbd> virar · <kbd>↓</kbd> frear · <kbd>↓</kbd> enquanto vira = <b>drift</b> (continua enquanto você segurar a direção) · <kbd>Espaço</kbd> nitro · <kbd>P</kbd> pausa · <kbd>C</kbd> câmera · <kbd>M</kbd> som<br>
     O carro se alinha sozinho com a pista quando você solta a direção. A assistência de curva tira a velocidade sozinha antes das curvas fechadas (desligue no menu para correr sem ajuda). Batidas fortes no muro ou em carros destruídos arrebentam o seu carro.<br>No ar, segure <kbd>←</kbd> ou <kbd>→</kbd> para um <b>barrel roll</b> (ele se completa sozinho).<br>
     Bata em um rival por trás em alta velocidade para um <b>takedown</b>. Drift, saltos e ultrapassagens enchem o nitro.</div>
     <p class="cred">Modelo 3D do carro: "Car Concept" de Eric Chadwick / Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/" style="color:#fff">CC BY 4.0</a> (otimizado, recolorido e sem logotipos). Rochas, penhascos, árvores e samambaias: Poly Haven (CC0), via repositório de assets do Babylon.js. Iluminação HDRI: Poly Haven via pmndrs/assets (CC0).</p>
-    <p class="cred" id="verTxt">Versão 16/12/2026 04h30 · carros com visual próprio (aerofólios, faixas, rodas e pinças); menu com luz de fim de tarde, poeira e fundo desfocado; perfil, XP e ranking por período</p>
+    <p class="cred" id="verTxt">Versão 16/12/2026 13h40 · drift no estilo Asphalt: freie enquanto vira (botão DRIFT removido)</p>
     <button class="go" id="mHelpClose">ENTENDI</button>
   </div></div>
 </div>
@@ -1332,7 +1331,7 @@ ${vehImg(c,i)||`<svg viewBox="0 0 120 50"><path d="M6 36 L8 28 Q10 24 20 23 L42 
 <div class="st"><span>Controle</span><i><u style="width:${Math.min(100,(c.hand-0.8)/0.4*100)}%"></u></i></div></button>`).join('');
  document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{const t=+b.dataset.t;if(t!==trackSel){trackSel=t;buildTrack(t);}renderMenu();});
  document.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{const i=+b.dataset.c;if(lockedV(i)){abrirLogin('quick');return;}carSel=i;renderMenu();});}
-if(isTouch)$('help').innerHTML='Jogue com o celular deitado. O carro acelera sozinho. Encoste o dedo em qualquer ponto da <b>metade esquerda</b> e arraste para os lados para virar (quanto mais arrastar, mais vira). À direita: <b>NITRO</b>, <b>FREIO</b> e <b>DRIFT</b>.<br>No ar, arraste para um lado para um <b>barrel roll</b>. Bata em rivais por trás para um <b>takedown</b>.';
+if(isTouch)$('help').innerHTML='Jogue com o celular deitado. O carro acelera sozinho. Encoste o dedo em qualquer ponto da <b>metade esquerda</b> e arraste para os lados para virar (quanto mais arrastar, mais vira). À direita: <b>NITRO</b> e <b>FREIO</b>. Para dar <b>drift</b>, toque no FREIO enquanto vira: o carro desliza enquanto você mantiver a direção.<br>No ar, arraste para um lado para um <b>barrel roll</b>. Bata em rivais por trás para um <b>takedown</b>.';
 
 // ================= GAME STATE =================
 const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a;};
@@ -1429,7 +1428,7 @@ function renderGarage(){
 function quitRace(){$('pzb').style.display='none';$('pzp').style.display='none';if(mode==='online'){netSend({t:'bye'});netClose();resetLobby();}paused=false;state='menu';$('msg').style.opacity=0;$('hud').style.display='none';$('touch').style.display='none';document.body.classList.remove('racing');if(window.__resetStick)window.__resetStick();for(const k in keys)keys[k]=false;$('fx').style.opacity=0;show(mode==='career'?'career':mode==='online'?'online':'quick');}
 
 
-const kmap={ArrowLeft:'L',KeyA:'L',ArrowRight:'R',KeyD:'R',ArrowDown:'B',KeyS:'B',Space:'N',KeyN:'N',ShiftLeft:'X',ShiftRight:'X',KeyZ:'X'};
+const kmap={ArrowLeft:'L',KeyA:'L',ArrowRight:'R',KeyD:'R',ArrowDown:'B',KeyS:'B',Space:'N',KeyN:'N',};
 const typing=e=>{const t=e.target;return !!t&&(t.tagName==='INPUT'||t.tagName==='TEXTAREA'||t.tagName==='SELECT'||t.isContentEditable);};
 const inRace=()=>!!P&&(state==='race'||state==='countdown');
 addEventListener('keydown',e=>{if(typing(e)||e.ctrlKey||e.metaKey||e.altKey)return;
@@ -1445,7 +1444,7 @@ addEventListener('keydown',e=>{if(typing(e)||e.ctrlKey||e.metaKey||e.altKey)retu
 addEventListener('keyup',e=>{if(kmap[e.code]){keys[kmap[e.code]]=false;if(inRace())e.preventDefault();}});
 addEventListener('pointerdown',e=>{if(!typing(e))try{window.focus();}catch(_){}});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
-[['bN','N'],['bB','B'],['bX','X']].forEach(([id,k])=>{const b=$(id);
+[['bN','N'],['bB','B']].forEach(([id,k])=>{const b=$(id);
  const dn=e=>{initAudio();keys[k]=true;b.classList.add('on');try{b.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();};
  const up=()=>{keys[k]=false;b.classList.remove('on');};
  b.addEventListener('pointerdown',dn);b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);b.addEventListener('lostpointercapture',up);});
@@ -1486,7 +1485,7 @@ function updatePlayer(dt){
  const kb=(keys.R?1:0)-(keys.L?1:0),analog=touchSteer!==null||(tiltOn&&tiltSteer!==null&&kb===0);let st=racing?(touchSteer!==null?touchSteer:kb!==0?kb:(tiltOn&&tiltSteer!==null?tiltSteer:0)):0;
  if(P.finished){const t=tan[P.idx];const lat=(P.pos.x-pts[P.idx].x)*rgt[P.idx].x+(P.pos.z-pts[P.idx].z)*rgt[P.idx].z;const want=wrap(Math.atan2(t.x,t.z)+lat*0.03-P.heading);st=cl(-want*3,-1,1);}
   P.steer+=(st-P.steer)*Math.min(1,dt*(analog?(handling==='real'?30:16):handling==='real'?(st===0?10:(Math.sign(st)!==Math.sign(P.steer)?12:6.5)):(st===0?14:(Math.sign(st)!==Math.sign(P.steer)?16:10))));
- const brake=racing&&keys.B,driftKey=racing&&keys.X;
+ const brake=racing&&keys.B,driftStart=brake&&Math.abs(st)>0.3&&!P.drift;
  const nitroOn=racing&&keys.N&&P.nitro>0.01;
  if(nitroOn&&!P.nitroOn)S.whoosh();
  if(nitroOn)P.nitro=Math.max(0,P.nitro-dt*0.22/(P.C.nitMul||1));
@@ -1497,13 +1496,13 @@ function updatePlayer(dt){
   if(Math.random()<0.4)puff(P.pos.x,P.y,P.pos.z,0x555555);if(P.crash<=0)respawnP();}
  else if(state==='race'){
   if(!P.air&&handling==='real'){
-   if(driftKey&&Math.abs(st)>0.15&&P.speed>18&&!P.drift){P.drift=true;P.dd=Math.sign(st);}
-   if(P.drift&&!driftKey&&Math.abs(wrap(P.va-P.heading))<0.12)P.drift=false;
+   if(driftStart&&P.speed>22){P.drift=true;P.dd=Math.sign(st);}
+   if(P.drift&&(Math.sign(st)!==P.dd||P.speed<15||(st===0&&Math.abs(wrap(P.va-P.heading))<0.12)))P.drift=false;
    const top=P.finished?40:C.top+(nitroOn?32:0),m=1300,Iz=1750,a=1.25,b=1.45,L=a+b,hcg=0.45,g9=9.81;
    let vx=Math.max(0,P.speed*Math.cos(P.va-P.heading)),vy=P.speed*Math.sin(P.va-P.heading),r=P.r||0;
    P.assist=0;let axd=0;
    if(assistOn&&!P.finished&&!P.drift){const vt=lerpArr(VMAXR,P.idx)*1.03;if(vx>vt){P.assist=Math.min(1,(vx-vt)/8);axd=-Math.min(24,(vx-vt)*3);}}
-   if(brake)axd=Math.min(axd,-27);
+   if(brake)axd=Math.min(axd,P.drift?-6:-27);
    else if(P.assist<=0.05){axd=C.acc*Math.max(0,1-vx/top)*(nitroOn?2.4:1);if(vx>top)axd=-(vx-top)*0.9;}
    if(P.drift)P.nitro=Math.min(1,P.nitro+dt*0.2);
    const mu=1.45+0.1*C.hand+Math.min(0.6,vx*0.0075);
@@ -1519,13 +1518,14 @@ function updatePlayer(dt){
    if(st===0&&!P.drift&&vx>8)r+=(wrap(aim-P.heading)*1.2-r)*Math.min(1,dt*1.5);
    vx=Math.max(0,vx);P.r=r;P.heading+=r*dt;P.speed=Math.hypot(vx,vy);P.va=P.heading+Math.atan2(vy,Math.max(vx,0.01));
   }else if(!P.air){
-   if(driftKey&&Math.abs(st)>0.15&&P.speed>25&&!P.drift){P.drift=true;P.dd=Math.sign(st);}
-   if(P.drift&&(Math.sign(st)!==P.dd||P.speed<20||!driftKey&&Math.abs(wrap(P.heading-P.va))<0.12))P.drift=false;
+   if(driftStart&&P.speed>25){P.drift=true;P.dd=Math.sign(st);}
+   if(P.drift&&(Math.sign(st)!==P.dd||P.speed<20))P.drift=false;
    const top=P.finished?40:C.top+(nitroOn?32:0);
    P.assist=0;
    if(assistOn&&!P.finished){const fwd=((P.idx+Math.round(P.speed*0.35/sd))%N+N)%N;const vt=Math.min(lerpArr(VMAX,P.idx),lerpArr(VMAX,fwd))*1.2+(P.drift?6:0);
     if(P.speed>vt){P.assist=Math.min(1,(P.speed-vt)/12);P.speed-=Math.min(38,(P.speed-vt)*2.5)*dt;}}
    if(brake&&!P.drift)P.speed-=62*dt;
+   else if(brake&&P.drift)P.speed-=10*dt;
    else if(P.assist>0.05){}
    else{P.speed+=C.acc*Math.max(0,1-P.speed/top)*dt*(nitroOn?2.4:1);if(P.speed>top)P.speed-=(P.speed-top)*0.9*dt;}
    if(P.drift){P.speed-=3*dt;P.nitro=Math.min(1,P.nitro+dt*0.2);}
