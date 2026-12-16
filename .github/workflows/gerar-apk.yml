@@ -39,7 +39,7 @@ jobs:
           cd node_modules/three/examples/jsm
           for f in libs/fflate.module.js libs/meshopt_decoder.module.js loaders/EXRLoader.js loaders/GLTFLoader.js objects/Sky.js \
                    postprocessing/EffectComposer.js postprocessing/MaskPass.js postprocessing/OutputPass.js postprocessing/Pass.js \
-                   postprocessing/RenderPass.js postprocessing/ShaderPass.js postprocessing/UnrealBloomPass.js \
+                   postprocessing/RenderPass.js postprocessing/ShaderPass.js postprocessing/UnrealBloomPass.js geometries/DecalGeometry.js \
                    shaders/CopyShader.js shaders/LuminosityHighPassShader.js shaders/OutputShader.js utils/BufferGeometryUtils.js; do
             mkdir -p "../../../../www/lib/three/examples/jsm/$(dirname $f)"
             cp "$f" "../../../../www/lib/three/examples/jsm/$f"
