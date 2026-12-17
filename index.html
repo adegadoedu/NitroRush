@@ -228,7 +228,7 @@ h1.sm{font-size:clamp(32px,7vw,54px);margin-bottom:12px}
     O carro se alinha sozinho com a pista quando você solta a direção. A assistência de curva tira a velocidade sozinha antes das curvas fechadas (desligue no menu para correr sem ajuda). Batidas fortes no muro ou em carros destruídos arrebentam o seu carro.<br>No ar, segure <kbd>←</kbd> ou <kbd>→</kbd> para um <b>barrel roll</b> (ele se completa sozinho).<br>
     Bata em um rival por trás em alta velocidade para um <b>takedown</b>. Drift, saltos e ultrapassagens enchem o nitro.</div>
     <p class="cred">Modelo 3D do carro: "Car Concept" de Eric Chadwick / Darmstadt Graphics Group, <a href="https://creativecommons.org/licenses/by/4.0/" style="color:#fff">CC BY 4.0</a> (otimizado, recolorido e sem logotipos). Rochas, penhascos, árvores e samambaias: Poly Haven (CC0), via repositório de assets do Babylon.js. Iluminação HDRI: Poly Haven via pmndrs/assets (CC0).</p>
-    <p class="cred" id="verTxt">Versão 16/12/2026 19h45 · gráficos automáticos (alto, médio e baixo) e caminho reserva quando a sala não conecta no 4G</p>
+    <p class="cred" id="verTxt">Versão 16/12/2026 20h30 · direção mais forte nas curvas e mais rápida no teclado; o carro não afunda mais ao cair de saltos</p>
     <button class="go" id="mHelpClose">ENTENDI</button>
   </div></div>
 </div>
@@ -1295,7 +1295,12 @@ const MenuBlurShader={uniforms:{tDiffuse:{value:null},uAmt:{value:0},uC:{value:n
   gl_FragColor=acc/wsum;}`};
 let menuBlur=null;
 
-function makeCar(spec){return spec.moto?makeMoto(spec):CAR?makeRealCar(spec):makeProcCar(spec);}
+function makeCar(spec){const m=spec.moto?makeMoto(spec):CAR?makeRealCar(spec):makeProcCar(spec);
+ // apoia os pneus no asfalto: mede o ponto mais baixo das rodas e levanta o carro o que for preciso
+ try{const g=m.g,p0=g.position.clone(),r0=g.rotation.clone();g.position.set(0,0,0);g.rotation.set(0,0,0);if(m.pv)m.pv.rotation.set(0,0,0);g.updateMatrixWorld(true);
+  const b=new THREE.Box3();(m.wheels||[]).forEach(w=>{const n=w.node||w.wrap||w;if(n&&n.isObject3D)b.expandByObject(n,true);});
+  m.lift=b.isEmpty()?0:cl(-b.min.y+0.01,0,0.4);g.position.copy(p0);g.rotation.copy(r0);}catch(e){m.lift=0;}
+ return m;}
 
 // ================= PBR TEXTURES =================
 function heightToNormal(src,strength){const w=src.width,h=src.height,sd=src.getContext('2d').getImageData(0,0,w,h).data;
@@ -1497,8 +1502,8 @@ if(isTouch)document.body.classList.add('touchui');
 let msgT=0;function msg(t,c='#fff',dur=1.3){const m=$('msg');m.textContent=t;m.style.color=c;m.style.opacity=1;msgT=dur;}
 
 function vert(o,f,lat,dt){const gy=groundAt(f,lat);let landed=false;o.bank=lerpArr(BK,f);
- if(o.air){o.vy-=G*dt;o.y+=o.vy*dt;if(o.y<=gy){o.y=gy;o.air=false;landed=true;}}
- else{const iv=(gy-o.y)/dt;if(iv<o.vy-G*dt*1.05&&o.speed>15){o.air=true;o.vy-=G*dt;o.y+=o.vy*dt;if(o.y<gy){o.y=gy;o.air=false;}}else{o.y=gy;o.vy=cl(iv,-80,80);}}
+ if(o.air){o.vy-=G*dt;o.y+=o.vy*dt;if(o.y<=gy){o.y=gy;o.air=false;landed=true;o.justLanded=true;}}
+ else{o.justLanded=false;const iv=(gy-o.y)/dt;if(iv<o.vy-G*dt*1.05&&o.speed>15){o.air=true;o.vy-=G*dt;o.y+=o.vy*dt;if(o.y<gy){o.y=gy;o.air=false;}}else{o.y=gy;o.vy=cl(iv,-80,80);}}
  return{landed,gy};}
 
 // minimap
@@ -1513,9 +1518,12 @@ function drawMM(){mmc.clearRect(0,0,280,280);mmc.lineWidth=12;mmc.strokeStyle='r
 
 function updatePlayer(dt){
  const C=P.C,racing=state==='race'&&!P.finished&&!(P.crash>0);
- const kb=(keys.R?1:0)-(keys.L?1:0),analog=touchSteer!==null||(tiltOn&&tiltSteer!==null&&kb===0);let st=racing?(touchSteer!==null?touchSteer:kb!==0?kb:(tiltOn&&tiltSteer!==null?tiltSteer:0)):0;
+ const kb=(keys.R?1:0)-(keys.L?1:0),analog=touchSteer!==null||(tiltOn&&tiltSteer!==null&&kb===0);P.kbT=kb!==0&&kb===P.kbD?(P.kbT||0)+dt:0;P.kbD=kb;
+ // teclado: um toque corrige de leve (60%), segurar vira tudo em 0,25 s
+ const kbs=kb*Math.min(1,0.6+P.kbT*1.6);
+ let st=racing?(touchSteer!==null?touchSteer:kb!==0?kbs:(tiltOn&&tiltSteer!==null?tiltSteer:0)):0;
  if(P.finished){const t=tan[P.idx];const lat=(P.pos.x-pts[P.idx].x)*rgt[P.idx].x+(P.pos.z-pts[P.idx].z)*rgt[P.idx].z;const want=wrap(Math.atan2(t.x,t.z)+lat*0.03-P.heading);st=cl(-want*3,-1,1);}
-  P.steer+=(st-P.steer)*Math.min(1,dt*(analog?Math.max(TUNE.entrada,TUNE.retorno):(st===0?TUNE.retorno:(Math.sign(st)!==Math.sign(P.steer)?TUNE.entrada*1.45:TUNE.entrada))));
+  P.steer+=(st-P.steer)*Math.min(1,dt*(analog?Math.max(TUNE.entrada,TUNE.retorno):(st===0?TUNE.retorno:(Math.sign(st)!==Math.sign(P.steer)?Math.max(TUNE.entrada,22)*1.45:Math.max(TUNE.entrada,22)))));
  const brake=racing&&keys.B,driftStart=brake&&Math.abs(st)>0.3&&!P.drift;
  const nitroOn=racing&&keys.N&&P.nitro>0.01;
  if(nitroOn&&!P.nitroOn)S.whoosh();
@@ -1654,8 +1662,15 @@ function wreckAI(a,byP){if(a.wreck>0)return;a.wreck=2.6;a.vy=7+Math.random()*4;a
 function crashP(vn){if(P.crash>0||P.ghost>0)return;P.crash=2.0;P.crashSpin=(Math.random()<.5?-1:1)*(5+Math.random()*4);P.vy=Math.min(10,4+vn*0.15);P.air=true;P.speed*=0.5;P.nitroOn=false;
  msg('BATIDA!','#ff5a5a',1.6);S.crash();shake=1.4;slowmo=0.8;RS.crash=(RS.crash||0)+1;for(let k=0;k<12;k++)puff(P.pos.x+(Math.random()-.5)*3,P.y,P.pos.z+(Math.random()-.5)*3,0x444444);}
 function respawnP(){const k=Math.round(P.prog);placeAt(P,k,0);P.idx=((k%N)+N)%N;P.va=P.heading;P.camYaw=P.heading;P.speed=32;P.roll=0;P.rollV=0;P.r=0;P.crash=0;P.ghost=1.8;P.drift=false;msg('','#fff',0.01);}
+// Inclinação para frente/trás que o desenho usa. No ar, o carro não pode apontar o bico para dentro do asfalto:
+// quanto mais perto do chão, mais ele volta à inclinação da pista (por isso não afunda no pouso).
+function visPitch(o){const raw=-Math.atan(cl((o.vy||0)/Math.max(o.speed,10),-0.6,0.6))*0.8;
+ const h=Math.max(0,o.y-(o.gy||0)),gs=o.idx!==undefined?-Math.atan(SL[((o.idx|0)%N+N)%N])*0.8:0;
+ if(o.justLanded)return gs;
+ if(!o.air||o.crash>0||o.wreck>0){o.gp=o.air?(o.gp||0):raw;return raw;}
+ const k=Math.min(1,h/3),base=(o.gp||0)*k+gs*(1-k),lim=Math.min(0.3,0.02+h*0.12);return base+cl(raw-base,-lim,lim);}
 function sync(o,heading,roll,pitch,spin,dt){
- const m=o.m;m.g.position.set(o.pos.x,o.y,o.pos.z);m.g.rotation.y=heading;o.vb=(o.vb||0)+((o.air?o.vb||0:-(o.bank||0))-(o.vb||0))*Math.min(1,dt*8);
+ const m=o.m;m.g.position.set(o.pos.x,o.y+(m.lift||0),o.pos.z);m.g.rotation.y=heading;o.vb=(o.vb||0)+((o.air?o.vb||0:-(o.bank||0))-(o.vb||0))*Math.min(1,dt*8);
  if(m.moto){const yr=dt>0?wrap(heading-(m.lh??heading))/dt:0;m.lh=heading;const tl=o.air||o.crash>0||o.wreck>0?0:cl(-Math.atan(o.speed*yr/9.8)*0.9,-0.8,0.8);m.lean+=(tl-m.lean)*Math.min(1,dt*7);
   m.pv.rotation.set(pitch-(o.wl||0),0,roll+o.vb*0.3+m.lean);m.rider.position.x=-m.lean*0.16;m.rider.rotation.z=m.lean*0.22;m.rider.position.y=-Math.abs(m.lean)*0.04;
   qX.setFromAxisAngle(AX,Math.min(spin*dt/0.31,0.22));m.wheels.forEach(w=>{w.node.quaternion.premultiply(qX);if(w.front)w.wrap.rotation.y=-(o.steer||0)*0.12;});}
@@ -2013,16 +2028,18 @@ if(CapApp)CapApp.addListener('backButton',()=>{
  if(open==='res')$('rNext').click();else if(open&&open!=='menu')show('menu');else CapApp.exitApp();});
 // ================= LABORATÓRIO DE DIREÇÃO (ajuste fino do controle, salvo no aparelho) =================
 const TUNE_DEF=[
- {k:'giro',n:'Giro em alta velocidade',d:'Quanto o carro vira a 200 km/h ou mais.',min:60,max:220,step:2,def:118},
- {k:'giroMax',n:'Giro em baixa velocidade',d:'Quanto o carro vira devagar, nas largadas e depois de bater.',min:1.2,max:4,step:0.1,def:2.5},
+ {k:'giro',n:'Giro em alta velocidade',d:'Quanto o carro vira a 200 km/h ou mais.',min:60,max:220,step:2,def:150},
+ {k:'giroMax',n:'Giro em baixa velocidade',d:'Quanto o carro vira devagar, nas largadas e depois de bater.',min:1.2,max:4,step:0.1,def:2.8},
  {k:'entrada',n:'Resposta do volante',d:'Rapidez com que a direção entra quando você aperta.',min:4,max:40,step:1,def:15},
  {k:'retorno',n:'Retorno ao soltar',d:'Rapidez com que a direção volta ao centro.',min:4,max:40,step:1,def:16},
  {k:'alinha',n:'Alinhamento automático',d:'Força com que o carro se endireita na pista quando você solta.',min:0,max:6,step:0.2,def:2.6},
  {k:'aderencia',n:'Aderência',d:'Mais alto: o carro vai para onde aponta. Mais baixo: escorrega mais nas curvas.',min:8,max:60,step:1,def:34},
  {k:'driftGiro',n:'Força do drift',d:'Quanto o carro gira a mais durante o drift.',min:1,max:2.4,step:0.05,def:1.45},
  {k:'driftSlide',n:'Deslize no drift',d:'Quanto a traseira escorrega de lado no drift.',min:0.2,max:1.1,step:0.05,def:0.6},
- {k:'assist',n:'Velocidade na curva com assistência',d:'Mais alto: a assistência freia menos antes das curvas.',min:0.9,max:1.7,step:0.05,def:1.2}];
+ {k:'assist',n:'Velocidade na curva com assistência',d:'Mais alto: a assistência freia menos antes das curvas.',min:0.9,max:1.7,step:0.05,def:1.1}];
 const TUNE={};TUNE_DEF.forEach(t=>TUNE[t.k]=t.def);
+// direção revista em 16/12: os ajustes antigos (laboratório e sensibilidade) voltam ao novo padrão uma vez
+if(LS.get('nr_dirv')!=='3'){LS.set('nr_tune','');LS.set('nr_steer','1');LS.set('nr_dirv','3');}
 try{const sv=JSON.parse(LS.get('nr_tune')||'null');if(sv)TUNE_DEF.forEach(t=>{const v=+sv[t.k];if(isFinite(v))TUNE[t.k]=cl(v,t.min,t.max);});}catch(e){}
 const saveTune=()=>LS.set('nr_tune',JSON.stringify(TUNE));
 const tuneFmt=(t,v)=>t.step<1?(+v).toFixed(t.step<0.1?2:1):String(Math.round(v));
@@ -2243,7 +2260,7 @@ function frame(now){
   else{msg('GO!','#18d8ff',1);S.beep(880);state='race';}}
  const tsc=slowmo>0?0.35:1;slowmo=Math.max(0,slowmo-dt);
  if(!paused){physAcc+=dt*tsc;let n=0;while(physAcc>=STEP&&n<16){if(state==='race')raceT+=STEP;updatePlayer(STEP);updateAI(STEP);physAcc-=STEP;n++;}if(n>=16)physAcc=0;}
- const pitch=-Math.atan(cl(P.vy/Math.max(P.speed,10),-0.6,0.6))*0.8;
+ const pitch=visPitch(P);
  {const ax=(P.speed-(P.ps||0))/Math.max(dt,1e-3),yr=wrap(P.heading-(P.ph??P.heading))/Math.max(dt,1e-3);P.ps=P.speed;P.ph=P.heading;P.axS=(P.axS||0)+(ax-(P.axS||0))*Math.min(1,dt*5);
   const tp=P.air?0:cl(-P.axS*0.0032,-0.045,0.05),tr=P.air?0:cl(P.speed*yr*0.0021,-0.055,0.055);P.bp=(P.bp||0)+(tp-(P.bp||0))*Math.min(1,dt*7);P.br2=(P.br2||0)+(tr-(P.br2||0))*Math.min(1,dt*7);
   const g=gearOf(P.speed);if(P.gear!==undefined&&g>P.gear&&!P.nitroOn&&P.speed>25&&state==='race'){P.popT=0.13;S.pop();}P.gear=g;P.popT=Math.max(0,(P.popT||0)-dt);
@@ -2255,7 +2272,7 @@ function frame(now){
  P.m.g.visible=(!(P.ghost>0)||Math.floor(now/90)%2===0)&&!(CAMS[camMode].d<0);
  P.m.flames.forEach(f=>{f.visible=P.nitroOn||P.popT>0;f.material=P.nitroOn?flameM:popM;f.scale.set(1,P.nitroOn?0.7+Math.random()*0.8:0.4+Math.random()*0.4,1);});
  [P,...AIs].forEach(o=>{if(o.m.blurM)o.m.blurM.opacity=cl((o.speed-18)/40,0,0.9);});
- AIs.forEach(a=>sync(a,a.heading,a.wreck>0?Math.sin(a.spin)*0.5:0,-Math.atan(cl(a.vy/Math.max(a.speed,10),-0.6,0.6))*0.8,a.speed,dt));
+ AIs.forEach(a=>sync(a,a.heading,a.wreck>0?Math.sin(a.spin)*0.5:0,visPitch(a),a.speed,dt));
  if(P.drift&&!P.air&&Math.random()<0.7){const bx=P.pos.x-Math.sin(P.heading)*1.8,bz=P.pos.z-Math.cos(P.heading)*1.8;puff(bx+(Math.random()-.5)*2,P.y,bz,T.scen==='desert'?0xe0b080:0xffffff);}
  if(P.drift&&!P.air)addSkid(P,P.heading);
  sparks.forEach(s=>{if(s.life>0){s.life-=dt;s.v.y-=25*dt;s.position.addScaledVector(s.v,dt);if(s.life<=0)s.visible=false;}});
